@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pdt-cli[apps]==0.1.2", "meltano==4.2.2"]
+# dependencies = ["pdt-cli[apps]==0.1.16", "meltano==4.2.2"]
 # ///
 """Copy Salesforce accounts and contacts into NetSuite customers and contacts.
 
