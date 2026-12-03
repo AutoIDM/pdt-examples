@@ -21,14 +21,21 @@ A contact whose Account has no NetSuite customer yet gets a NULL `company`. It s
 - `artifacts` exports the `autoidm` and `autoidm_state` tables to CSV through `target-csv-artifacts`, so a person can review pending changes before a load.
 - `load` reads the four `netsuite_*_target_*` tables with `tap-duckdb` and writes them to `target-netsuite`.
 
-`run.py` runs `extract`, `transform`, and `artifacts`, then `load`. Each run works in a fresh directory under `.pdt/runs/`. Before the run it pulls `state/` from PDT storage, which holds `sync.duckdb`. After the run it uploads the CSV artifacts to that run's folder, then pushes `state/` back. The push happens after a failed run too, because it releases the storage lock.
+`run.py` runs the jobs that `PDT_STEPS` names, in one `meltano run`. Each run works in a fresh directory under `.pdt/runs/`. Before the run it pulls `state/` from PDT storage, which holds `sync.duckdb` and the Meltano bookmarks. After the run it uploads the CSV artifacts to that run's folder, then pushes `state/` back. The push happens after a failed run too, because it releases the storage lock.
+
+With no `PDT_STEPS`, the run is a test run. It runs `extract`, `transform`, and `artifacts`, leaves out `load`, and does not push `state/` back. So it writes nothing to NetSuite. Keep `PDT_STEPS` out of `.env`, and give the deployed job its value:
+
+```sh
+echo "extract transform artifacts load" | pdt secrets salesforce-netsuite-customer-sync set PDT_STEPS
+```
 
 `run.py --install-only` runs `meltano install` and stops. The Dockerfile runs that at image build time, so a deployed job starts with every plugin installed.
 
 ## Running it locally
 
 1. Copy the names in `env.template` into a `.env` file in this folder or the project root, and fill them in.
-2. Run `pdt run salesforce-netsuite-customer-sync`.
+2. Run `pdt run salesforce-netsuite-customer-sync`. This test run writes nothing to NetSuite. Review the CSV files in the run's `artifacts/` folder.
+3. To write the changes to NetSuite from your computer, run `PDT_STEPS="extract transform artifacts load" pdt run salesforce-netsuite-customer-sync`.
 
 For direct Meltano commands, set `DUCKDB_PATH` to an absolute file path in a directory that exists, and set `ARTIFACTS_PATH` to an output directory with a trailing slash. Then run `meltano --environment dev install` and `meltano --environment dev run --force extract transform artifacts`.
 
