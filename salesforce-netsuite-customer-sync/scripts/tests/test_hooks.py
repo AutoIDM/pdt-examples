@@ -12,6 +12,7 @@ import pytest
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 KEYVAULT_STORE = SCRIPTS_DIR / "sf-refresh-token-keyvault.py"
 GITLAB_STORE = SCRIPTS_DIR / "sf-refresh-token-gitlab.py"
+STORAGE_STORE = SCRIPTS_DIR / "sf-refresh-token-storage.py"
 
 DEFAULT_KEY = "TAP_SALESFORCE_REFRESH_TOKEN"
 
@@ -69,6 +70,22 @@ def test_keyvault_store_empty_stdin_exits_2(app_dir):
     result = _run_in(KEYVAULT_STORE, app_dir, input_text="")
     assert result.returncode == 2
     assert not (app_dir / ".env").exists()
+
+
+def test_storage_store_in_a_deployed_run_writes_the_token_into_the_app_storage(app_dir, tmp_path):
+    remote = tmp_path / "remote"
+    remote.mkdir()
+    env = dict(_pdt_env(app_dir), PDT_STORAGE_URL=remote.as_uri() + "/")
+    result = subprocess.run([sys.executable, str(STORAGE_STORE)], input="tok-123", env=env,
+                            cwd=app_dir, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert (remote / "salesforce_refresh_token").read_text() == "tok-123"
+
+
+def test_storage_store_empty_stdin_exits_2(app_dir):
+    result = _run_in(STORAGE_STORE, app_dir, input_text="")
+    assert result.returncode == 2
+    assert not (app_dir.parent / ".pdt").exists()
 
 
 class _ScriptedHandler(http.server.BaseHTTPRequestHandler):

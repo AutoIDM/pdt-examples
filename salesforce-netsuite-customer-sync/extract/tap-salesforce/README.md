@@ -69,7 +69,7 @@ Salesforce rotates the refresh token at every login. The tap keeps the current o
 
 `refresh_token_store_hook` (optional) is the path to a plain executable that keeps a second copy somewhere else, with a 180 second timeout. The hook is opaque: the tap passes no argv and assumes no API or language on the other side. It runs with no arguments and the new refresh token on stdin (no trailing newline). It must exit 0 once it has persisted the token. A nonzero exit, a timeout, or an OS error raises and fails the run, because Salesforce has already invalidated the old token and a lost replacement breaks the chain.
 
-`salesforce-netsuite-customer-sync/scripts` ships two: `sf-refresh-token-keyvault.py` keeps the token in the app's deployed pdt secret (or its `.env` file on your own computer), and `sf-refresh-token-gitlab.py` keeps it in a GitLab CI/CD project variable.
+`salesforce-netsuite-customer-sync/scripts` ships three: `sf-refresh-token-storage.py` keeps the token in the app's pdt storage, `sf-refresh-token-keyvault.py` keeps it in the app's deployed pdt secret (or its `.env` file on your own computer), and `sf-refresh-token-gitlab.py` keeps it in a GitLab CI/CD project variable.
 
 The `start_date` is used by the tap as a bound on SOQL queries when searching for records.  This should be an [RFC3339](https://www.ietf.org/rfc/rfc3339.txt) formatted date-time, like "2018-01-08T00:00:00Z". For more details, see the [Singer best practices for dates](https://github.com/singer-io/getting-started/blob/master/BEST_PRACTICES.md#dates).
 
