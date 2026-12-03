@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pdt-cli[apps]==0.1.16", "meltano==4.4.1"]
+# dependencies = ["pdt-cli[apps]==0.1.17", "meltano==4.4.1"]
 # ///
 """Copy Salesforce accounts and contacts into NetSuite customers and contacts.
 
@@ -40,8 +40,7 @@ EXIT_RUN = 3
 
 MELTANO = shutil.which("meltano", path=str(Path(sys.executable).parent)) or "meltano"
 INSTALL_ARGS = ["install"]
-RUN_ARGS = ["run", "--force", "extract", "transform", "artifacts"]
-LOAD_ARGS = ["run", "--force", "load"]
+TEST_STEPS = ["extract", "transform", "artifacts"]
 
 
 def meltano(app_dir: Path, args: list[str], environment: str, run_env: dict[str, str] | None = None) -> int:
@@ -98,11 +97,17 @@ def main() -> int:
     duckdb_path = state_dir / "sync.duckdb"
     state_dir.mkdir(parents=True, exist_ok=True)
     artifacts_dir.mkdir(parents=True, exist_ok=True)
+    steps = os.environ.get("PDT_STEPS", "").split()
+    test_run = not steps
+    if test_run:
+        steps = TEST_STEPS
+        log("info", "no PDT_STEPS, so this test run writes nothing to NetSuite and does not push state/")
     store = storage.store()
     lease = store.pull("state/", state_dir)
     run_env = {
         "DUCKDB_PATH": str(duckdb_path),
         "ARTIFACTS_PATH": str(artifacts_dir) + os.sep,
+        "MELTANO_STATE_BACKEND_URI": (state_dir / "meltano").as_uri(),
     }
     # tap-salesforce keeps the rotating refresh token in the user's data
     # folder, which a container discards. The hook writes it into the app's
@@ -111,7 +116,7 @@ def main() -> int:
     if "TAP_SALESFORCE_REFRESH_TOKEN_STORE_HOOK" not in os.environ:
         run_env["TAP_SALESFORCE_REFRESH_TOKEN_STORE_HOOK"] = str(app_dir / "scripts" / "sf-refresh-token-keyvault.py")
 
-    code = meltano(app_dir, RUN_ARGS, environment, run_env)
+    code = meltano(app_dir, ["run", "--force", *steps], environment, run_env)
     try:
         artifact_remote = store.run_folder() + "artifacts/"
         store.fs().makedirs(artifact_remote, exist_ok=True)
@@ -120,18 +125,14 @@ def main() -> int:
         log("error", "artifact upload failed", error=str(e))
         if code == 0:
             code = EXIT_RUN
-    failure = None
-    if code != 0:
-        failure = ("meltano run failed", code)
-    else:
-        code = meltano(app_dir, LOAD_ARGS, environment, run_env)
-        if code != 0:
-            failure = ("meltano load failed", code)
 
-    # Push state after a failure too, so the state lock is released for the next run.
-    store.push(state_dir, "state/", lease)
-    if failure is not None:
-        die(EXIT_RUN, failure[0], exit_code=failure[1])
+    if test_run:
+        store.abort(lease)
+    else:
+        # Push state after a failure too, so the state lock is released for the next run.
+        store.push(state_dir, "state/", lease)
+    if code != 0:
+        die(EXIT_RUN, "meltano run failed", exit_code=code)
 
     log("info", "sync complete", environment=environment)
     return EXIT_OK

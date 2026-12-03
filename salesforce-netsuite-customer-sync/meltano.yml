@@ -27,6 +27,7 @@ plugins:
   - name: tap-netsuite
     namespace: tap_netsuite
     pip_url: -e ./extract/tap-netsuite
+    executable: tap-netsuite
     capabilities:
     - state
     - catalog
@@ -96,6 +97,12 @@ plugins:
   - name: target-netsuite
     namespace: target_netsuite
     pip_url: -e ./load/target-netsuite
+    executable: target-netsuite
+    capabilities:
+    - about
+    - stream-maps
+    - schema-flattening
+    - validate-records
     settings:
     - name: production
       kind: boolean
