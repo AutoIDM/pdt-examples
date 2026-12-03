@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pdt-cli[apps]==0.1.2"]
+# dependencies = ["pdt-cli[apps]==0.1.16"]
 # ///
 """Report active Monday users with no active Entra ID account.
 
@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
-from pdt.config import ConfigError, check_env, load_env, merged_app
+from pdt.config import ConfigError, load_env, merged_app, missing_env
 from pdt.utils.entra import graph_pages, graph_token
 from pdt.utils.log import die, log
 from pdt.utils.send_email import pick_transport, send_email
@@ -77,13 +77,13 @@ query ActiveUsers($limit: Int!, $page: Int!) {
 def cfg_int(cfg: dict, key: str, minimum: int, maximum: int) -> int:
     raw = str(cfg.get(key, "") or "").strip()
     if raw == "":
-        die(EXIT_CONFIG, "config.yml missing key", key=key)
+        die(EXIT_CONFIG, "pdt.yml missing key", key=key)
     try:
         value = int(raw)
     except ValueError:
-        die(EXIT_CONFIG, "config.yml value is not an integer", key=key, value=raw)
+        die(EXIT_CONFIG, "pdt.yml value is not an integer", key=key, value=raw)
     if not minimum <= value <= maximum:
-        die(EXIT_CONFIG, "config.yml value is out of range",
+        die(EXIT_CONFIG, "pdt.yml value is out of range",
             key=key, value=value, minimum=minimum, maximum=maximum)
     return value
 
@@ -272,9 +272,9 @@ def main() -> int:
         app = merged_app(app_dir.name)
     except ConfigError as e:
         die(EXIT_CONFIG, "config error", error=str(e))
-    problems = check_env(app["env"])
-    if problems:
-        die(EXIT_CONFIG, "env vars missing", problems="; ".join(problems))
+    missing = missing_env(app)
+    if missing != "":
+        die(EXIT_CONFIG, f"env vars missing: {missing}")
     cfg = app["config"]
     page_size = cfg_int(cfg, "monday_page_size", 1, 1000)
 
