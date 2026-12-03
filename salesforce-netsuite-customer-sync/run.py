@@ -30,7 +30,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from pdt.config import ConfigError, check_env, load_env, merged_app
+from pdt.config import ConfigError, load_env, merged_app, missing_env
 from pdt.utils.log import die, log
 
 EXIT_OK = 0
@@ -70,9 +70,9 @@ def main() -> int:
         app = merged_app(app_dir.name)
     except ConfigError as e:
         die(EXIT_CONFIG, "config error", error=str(e))
-    problems = [] if install_only else check_env(app["env"])
-    if problems:
-        die(EXIT_CONFIG, "env vars missing", problems="; ".join(problems))
+    missing = "" if install_only else missing_env(app)
+    if missing != "":
+        die(EXIT_CONFIG, f"env vars missing: {missing}")
     environment = str(app["config"].get("meltano_environment", "") or "").strip()
     if environment == "":
         die(EXIT_CONFIG, "pdt.yml missing key", key="meltano_environment")
