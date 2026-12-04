@@ -42,6 +42,7 @@ MELTANO = shutil.which("meltano", path=str(Path(sys.executable).parent)) or "mel
 INSTALL_ARGS = ["install"]
 RUN_ARGS = ["run", "--force", "extract", "transform", "artifacts"]
 LOAD_ARGS = ["run", "--force", "load"]
+REFRESH_TOKEN_FILE = "salesforce_refresh_token"
 
 
 def meltano(app_dir: Path, args: list[str], environment: str, run_env: dict[str, str] | None = None) -> int:
@@ -105,11 +106,14 @@ def main() -> int:
         "ARTIFACTS_PATH": str(artifacts_dir) + os.sep,
     }
     # tap-salesforce keeps the rotating refresh token in the user's data
-    # folder, which a container discards. The hook writes it into the app's
-    # deployed secret (or the .env file here), so the next run starts from
-    # it, unless the operator picked a hook of their own.
+    # folder, which a container discards. The hook copies each new token into
+    # the app's storage, not its cloud secret, which keeps every value as a
+    # version; the next run starts from that copy.
     if "TAP_SALESFORCE_REFRESH_TOKEN_STORE_HOOK" not in os.environ:
-        run_env["TAP_SALESFORCE_REFRESH_TOKEN_STORE_HOOK"] = str(app_dir / "scripts" / "sf-refresh-token-keyvault.py")
+        run_env["TAP_SALESFORCE_REFRESH_TOKEN_STORE_HOOK"] = str(app_dir / "scripts" / "sf-refresh-token-storage.py")
+        stored_token = store.fetch(REFRESH_TOKEN_FILE, run_root / REFRESH_TOKEN_FILE)
+        if stored_token is not None:
+            run_env["TAP_SALESFORCE_REFRESH_TOKEN"] = stored_token.read_text(encoding="utf-8").strip()
 
     code = meltano(app_dir, RUN_ARGS, environment, run_env)
     try:
