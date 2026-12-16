@@ -1,0 +1,50 @@
+# `pdt validate` fails when a required env var is missing, so the job sets
+# each one to a placeholder.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    env:
+      NO_COLOR: "1"
+      PDT_AZURE_TENANT_ID: placeholder
+      PDT_AZURE_CLIENT_ID: placeholder
+      PDT_AZURE_CLIENT_SECRET: placeholder
+      PDT_MONDAY_API_TOKEN: placeholder
+      TAP_NETSUITE_ACCOUNT_ID: placeholder
+      TAP_NETSUITE_CLIENT_ID: placeholder
+      TAP_NETSUITE_CERTIFICATE_ID: placeholder
+      TAP_NETSUITE_PRIVATE_KEY: placeholder
+      TARGET_NETSUITE_ACCOUNT_ID: placeholder
+      TARGET_NETSUITE_CLIENT_ID: placeholder
+      TARGET_NETSUITE_CERTIFICATE_ID: placeholder
+      TARGET_NETSUITE_PRIVATE_KEY: placeholder
+      TAP_SALESFORCE_CLIENT_ID: placeholder
+      TAP_SALESFORCE_CLIENT_SECRET: placeholder
+      TAP_SALESFORCE_REFRESH_TOKEN: placeholder
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install the pdt version that every app pins
+        run: |
+          pins="$(grep -ohE 'pdt-cli(\[apps\])?==[0-9.]+' */run.py | sed 's/.*==//' | sort -u)"
+          if [ "$(echo "$pins" | wc -l)" -ne 1 ]; then
+            echo "The apps pin different pdt-cli versions:"; grep -HE 'pdt-cli' */run.py; exit 1
+          fi
+          uv tool install "pdt-cli==$pins"
+      - run: pdt validate
+      - run: pdt run hello-world
