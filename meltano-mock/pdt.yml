@@ -1,0 +1,20 @@
+# Meltano app with mock data: reads data/customers.csv, so it needs no
+# credentials. CI runs it on Windows and Linux.
+
+# How often this app runs.
+# Shorthand: hourly, daily, weekly, monthly, yearly.
+# Or a 5-field cron expression, for example "0 * * * *".
+schedule: "daily"
+
+config:
+  # Which Meltano environment run.py uses.
+  meltano_environment: dev
+
+# Env vars the app needs. `pdt validate` checks them against your .env,
+# and `pdt deploy` uploads the ones that are set as cloud secrets.
+env:
+  required: []
+  optional:
+    # The Meltano jobs to run, for example "extract transform load". Without
+    # it, a run does not run `load` and does not save state/.
+    - PDT_STEPS
