@@ -11,6 +11,9 @@ pdt-examples:
 - Every app pins the newest pdt release in the `pdt-cli` line at the top of its `run.py`. `pdt upgrade` raises the pins.
 - pdt-examples ci runs `pdt validate` and `pdt run hello-world` with that pdt release, and fails if they fail.
 
+## CI variables
+Each app's env vars are CI/CD variables of this project. To copy them from an app's `.env` without showing a value, run `uv run scripts/push_env.py <app>`.
+
 ## todo - these go somewhere
 
 verify docs:
