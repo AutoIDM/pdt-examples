@@ -1,0 +1,32 @@
+# License waste dashboard: shows where Microsoft 365 license spend goes unused,
+# from the newest license-data.json the azure-license-waste job wrote, and lets
+# admins ask the job to unassign licenses on its next run.
+
+app_profile: web
+
+web:
+  # The app listens at this port; run.py reads it from PDT_PORT.
+  port: 8080
+  # `pdt run` and the platform's startup probe ask this path.
+  health_path: /healthz
+  # Who may use the app: members of these Entra security groups in the deploy
+  # tenant. Viewers see the data; admins can also unassign licenses.
+  auth:
+    provider: microsoft
+    allowed_groups: ["License Dashboard Users", "License Dashboard Admins"]
+
+# Keeps unassign requests in its own storage (requests/), and reads the
+# azure-license-waste job's reports and the outcome of each request.
+storage:
+  enabled: true
+  read: [azure-license-waste]
+
+# LICENSE_DASHBOARD_ADMIN_GROUP is the object ID of the "License Dashboard
+# Admins" group; its members see the Unassign buttons.
+env:
+  required:
+    - LICENSE_DASHBOARD_ADMIN_GROUP
+  optional:
+    # Set by Azure Container Apps; run.py uses it to tell a deployed app from
+    # a local `pdt run`, which has no sign-in.
+    - CONTAINER_APP_NAME

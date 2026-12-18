@@ -1,50 +1,83 @@
 # Finds Microsoft 365 licenses the tenant pays for that nobody uses, and writes
 # LicenseWaste-<date>.xlsx to PDT_OUTPUT_DIR: a Summary sheet, then one sheet
-# per finding listing what is behind it.
+# per finding listing what is behind it. It also writes license-data.json, the
+# raw licensed accounts and licenses, which the license-dashboard app reads.
 #
 # An account's paid licenses are waste when the account is disabled, has not
 # signed in for LICENSE_WASTE_INACTIVE_DAYS days (90 when unset), or was
 # created that long ago and never signed in. Seats bought but assigned to
 # nobody are waste too.
 #
-# Monthly prices come from license-prices.csv. Price 0 marks a free license,
-# which never counts. A license missing from the file still counts, but its
+# Monthly prices come from Prices.ps1: the tenant's billing, the Partner Center
+# price list, then license-prices.csv, refreshed monthly. Price 0 marks a free
+# license, which never counts. A license no source prices still counts, but its
 # cost is left blank and it is listed on an Unpriced Licenses sheet, so it can
-# be added to the file.
+# be added to license-prices.csv.
 
 #Requires -Version 7.0
 #Requires -Modules Microsoft.Graph.Authentication, Microsoft.Graph.Users, Microsoft.Graph.Identity.DirectoryManagement, ImportExcel
 
+. (Join-Path $PSScriptRoot 'Prices.ps1')
+. (Join-Path $PSScriptRoot 'LicenseActions.ps1')
+
 $inactiveDays = if ($env:LICENSE_WASTE_INACTIVE_DAYS) { [int]$env:LICENSE_WASTE_INACTIVE_DAYS } else { 90 }
 $cutoff = (Get-Date).AddDays(-$inactiveDays)
-$prices = @{}
-Import-Csv (Join-Path $PSScriptRoot 'license-prices.csv') | ForEach-Object { $prices[$_.SkuPartNumber] = $_ }
+$config = $env:PDT_CONFIG_JSON | ConvertFrom-Json -ErrorAction Ignore
+$priceConfig = $config.prices ?? [pscustomobject]@{}
+if ($env:LICENSE_WASTE_MOCK_PRICES) {
+    $priceConfig | Add-Member -Force mock ($env:LICENSE_WASTE_MOCK_PRICES -in 'true', '1', 'yes')
+}
+$priceBook = Get-PriceBook $priceConfig
+$prices = $priceBook.Prices
 
 $secret = ConvertTo-SecureString $env:PDT_AZURE_CLIENT_SECRET -AsPlainText -Force
 Connect-MgGraph -TenantId $env:PDT_AZURE_TENANT_ID -NoWelcome `
     -ClientSecretCredential ([pscredential]::new($env:PDT_AZURE_CLIENT_ID, $secret))
+
+# Carry out the dashboard's unassign requests first, so this run's report shows them.
+$skuIds = @{}
+Get-MgSubscribedSku -All | ForEach-Object { $skuIds[$_.SkuPartNumber] = $_.SkuId }
+$removedNow = Invoke-LicenseRequests $skuIds
 
 # SkuId -> the license's name, monthly price ($null when unknown), and seat counts.
 $licenses = @{}
 foreach ($sku in Get-MgSubscribedSku -All) {
     $price = $prices[$sku.SkuPartNumber]
     $licenses[$sku.SkuId] = [pscustomobject]@{
-        Name  = if ($price) { $price.Name } else { $sku.SkuPartNumber }
-        Price = if ($price) { [decimal]$price.MonthlyPrice } else { $null }
-        Sku   = $sku
+        Name        = if ($price) { $price.Name } else { $sku.SkuPartNumber }
+        Price       = if ($price) { $price.MonthlyPrice } else { $null }
+        PriceSource = if ($price) { $price.Source } else { $null }
+        Sku         = $sku
     }
 }
 
 # One entry per wasted license with no price: the finding it falls under, and how many.
 $unpricedHits = [System.Collections.Generic.List[object]]::new()
 
-$users = Get-MgUser -All -Property DisplayName, UserPrincipalName, Department, AccountEnabled,
-    CreatedDateTime, AssignedLicenses, SignInActivity
+# Every account that holds a paid license, for license-data.json. The dashboard
+# works out its own findings from these rows.
+$licensedAccounts = [System.Collections.Generic.List[object]]::new()
+
+$users = Get-MgUser -All -Property DisplayName, UserPrincipalName, Department, JobTitle, AccountEnabled,
+    UserType, CreatedDateTime, AssignedLicenses, SignInActivity
 $accounts = foreach ($user in $users) {
-    $paid = @($user.AssignedLicenses | ForEach-Object { $licenses[$_.SkuId] } | Where-Object Price -NE 0)
+    $upnKey = "$($user.UserPrincipalName)".ToLowerInvariant()
+    $paid = @($user.AssignedLicenses | ForEach-Object { $licenses[$_.SkuId] } | Where-Object Price -NE 0 |
+        Where-Object { -not $removedNow["$upnKey|$($_.Sku.SkuPartNumber)"] })
     if (-not $paid) { continue }
     $lastSignIn = @($user.SignInActivity.LastSignInDateTime, $user.SignInActivity.LastNonInteractiveSignInDateTime) |
         Sort-Object -Descending | Select-Object -First 1
+    $licensedAccounts.Add([ordered]@{
+        displayName       = $user.DisplayName
+        userPrincipalName = $user.UserPrincipalName
+        department        = $user.Department
+        jobTitle          = $user.JobTitle
+        enabled           = [bool]$user.AccountEnabled
+        userType          = $user.UserType
+        created           = if ($user.CreatedDateTime) { $user.CreatedDateTime.ToUniversalTime().ToString('o') }
+        lastSignIn        = if ($lastSignIn) { ([datetime]$lastSignIn).ToUniversalTime().ToString('o') }
+        licenses          = @($paid | ForEach-Object { $_.Sku.SkuPartNumber })
+    })
     $finding = if (-not $user.AccountEnabled) {
         'Disabled'
     } elseif (-not $lastSignIn -and $user.CreatedDateTime -lt $cutoff) {
@@ -111,7 +144,29 @@ $unpricedLicenses = @($unpricedHits | Group-Object License | ForEach-Object {
     [pscustomobject]@{ License = $_.Name; LicenseCount = [int]($_.Group | Measure-Object Count -Sum).Sum }
 } | Sort-Object LicenseCount -Descending)
 
-$path = Join-Path ($env:PDT_OUTPUT_DIR ?? $PSScriptRoot) "LicenseWaste-$(Get-Date -Format yyyy-MM-dd).xlsx"
+$outputDir = $env:PDT_OUTPUT_DIR ?? $PSScriptRoot
+
+# The raw data behind the report, for the license-dashboard app.
+$organization = Get-MgOrganization | Select-Object -First 1
+[ordered]@{
+    generated = (Get-Date).ToUniversalTime().ToString('o')
+    tenant    = [ordered]@{ id = $organization.Id; name = $organization.DisplayName }
+    prices    = [ordered]@{ fetched = $priceBook.Fetched; mock = $priceBook.Mock }
+    licenses  = @(foreach ($license in $licenses.Values) {
+        [ordered]@{
+            skuPartNumber = $license.Sku.SkuPartNumber
+            name          = $license.Name
+            monthlyPrice  = $license.Price
+            priceSource   = $license.PriceSource
+            purchased     = $license.Sku.PrepaidUnits.Enabled
+            assigned      = $license.Sku.ConsumedUnits
+            appliesTo     = $license.Sku.AppliesTo
+        }
+    })
+    accounts  = $licensedAccounts
+} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $outputDir 'license-data.json') -Encoding utf8
+
+$path = Join-Path $outputDir "LicenseWaste-$(Get-Date -Format yyyy-MM-dd).xlsx"
 Remove-Item $path -ErrorAction Ignore
 
 # Sheet name -> the line under its title. Every sheet holds one table under
@@ -133,7 +188,6 @@ foreach ($name in $sheets.Keys) {
     }
 }
 
-# AutoIDM brand colors, from autoidm.com.
 $blue  = [System.Drawing.ColorTranslator]::FromHtml('#007DD9')
 $ink   = [System.Drawing.ColorTranslator]::FromHtml('#080C0F')
 $muted = [System.Drawing.ColorTranslator]::FromHtml('#5B646F')
@@ -230,4 +284,48 @@ Write-Output ("Found {0} wasted licenses costing {1:N2} a month. Wrote {2}." -f
 if ($unpricedLicenses) {
     Write-Output ("{0} of them have no price in license-prices.csv, so that total leaves them out: {1}." -f
         ($unpricedLicenses | Measure-Object LicenseCount -Sum).Sum, ($unpricedLicenses.License -join ', '))
+}
+
+# Waste over the threshold in config.waste_alert posts a card to each Teams
+# workflow that `pdt alerts setup` connected (TEAMS_WEBHOOK_<id>), so the alert
+# lands where pdt's own run alerts do.
+$alert = $config.waste_alert
+$dashboardUrl = $env:LICENSE_WASTE_DASHBOARD_URL ?? $alert.dashboard_url
+$monthly = [decimal]$total[1].Sum
+if ($alert -and $monthly -gt [decimal]$alert.monthly_threshold) {
+    $webhooks = @(Get-ChildItem env: | Where-Object Name -Like 'TEAMS_WEBHOOK_*' | Where-Object Value)
+    if (-not $webhooks) {
+        Write-Output "Waste is over the $($alert.monthly_threshold) alert threshold, but no Teams alert is set up; run pdt alerts setup."
+    }
+    $facts = @($summary | Where-Object MonthlyCost -GT 0 | Sort-Object MonthlyCost -Descending | ForEach-Object {
+        @{ title = $_.Finding; value = '${0:N0}/mo  ·  {1} license(s)' -f $_.MonthlyCost, $_.Licenses }
+    })
+    $card = @{
+        type        = 'message'
+        attachments = @(@{
+            contentType = 'application/vnd.microsoft.card.adaptive'
+            contentUrl  = $null
+            content     = @{
+                '$schema'    = 'http://adaptivecards.io/schemas/adaptive-card.json'
+                type         = 'AdaptiveCard'
+                version      = '1.2'
+                fallbackText = 'License waste is ${0:N0} a month' -f $monthly
+                body         = @(
+                    @{ type = 'Container'; style = 'warning'; bleed = $true; items = @(@{
+                        type = 'TextBlock'; size = 'Large'; weight = 'Bolder'; wrap = $true
+                        text = '⚠️ License waste is ${0:N0} a month' -f $monthly }) }
+                    @{ type = 'TextBlock'; isSubtle = $true; size = 'Small'; wrap = $true
+                       text = '{0} wasted licenses, ${1:N0} a year. Alert threshold: ${2:N0} a month.' -f
+                           $total[0].Sum, ($monthly * 12), [decimal]$alert.monthly_threshold }
+                    @{ type = 'FactSet'; facts = $facts }
+                )
+                actions      = @(if ($dashboardUrl) { @{ type = 'Action.OpenUrl'; title = 'Open dashboard'; url = $dashboardUrl } })
+            }
+        })
+    } | ConvertTo-Json -Depth 12
+    foreach ($webhook in $webhooks) {
+        Invoke-RestMethod -Method Post -Uri $webhook.Value -ContentType 'application/json; charset=utf-8' `
+            -Body ([Text.Encoding]::UTF8.GetBytes($card)) | Out-Null
+        Write-Output "Posted the waste alert to Teams ($($webhook.Name))."
+    }
 }
