@@ -8,7 +8,7 @@ Real example solutions built with [pdt](https://github.com/AutoIDM/pdt).
 | --- | --- | --- | --- |
 | [hello-world](hello-world) | Logs a greeting; a starting template for a new app. | Job, daily | None |
 | [azure-license-waste](azure-license-waste) | Finds Microsoft 365 licenses nobody uses and saves a workbook of them each run. | Job, weekly | Microsoft Graph |
-| [license-dashboard](license-dashboard) | Shows where license spend goes unused, and lets admins ask `azure-license-waste` to unassign licenses on its next run. | Web app | Microsoft Entra sign-in |
+| [azure-license-dashboard](azure-license-dashboard) | Shows where license spend goes unused, and lets admins ask `azure-license-waste` to unassign licenses on its next run. | Web app | Microsoft Entra sign-in |
 | [intune-export](intune-export) | Exports the Intune configuration weekly and logs what changed since the last export. | Job, weekly | Microsoft Intune |
 | [monday-orphaned-account-report](monday-orphaned-account-report) | Lists active Monday users who have no active Entra ID account. | Job, daily | Monday, Entra ID, email |
 | [salesforce-netsuite-customer-sync](salesforce-netsuite-customer-sync) | Copies Salesforce accounts and contacts into NetSuite, as a full Meltano project. | Job, hourly | Salesforce, NetSuite |
