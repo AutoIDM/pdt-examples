@@ -17,8 +17,9 @@ An unassign request is a file, requests/<id>.json, in this app's own storage.
 The azure-license-waste job reads them at the start of its next run, removes the
 licenses, and records each outcome in its saved state (license-actions.json),
 which this app reads back. Admins are members of the Entra group whose object
-ID is in LICENSE_DASHBOARD_ADMIN_GROUP. A local `pdt run` has no sign-in, so
-the visitor there is an admin.
+ID is in LICENSE_DASHBOARD_ADMIN_GROUP, read from the sign-in claims that Azure
+Container Apps sets; anywhere else nobody is an admin. A local `pdt run` has no
+sign-in, so it listens on 127.0.0.1 only and its visitor is an admin.
 """
 
 from __future__ import annotations
@@ -51,8 +52,11 @@ PAGE = Path(__file__).parent / "dashboard.html"
 # runner unpacks it, but a web app must do it itself.
 config.load_env_json()
 ADMIN_GROUP = os.environ.get("LICENSE_DASHBOARD_ADMIN_GROUP", "").strip().lower()
-# Azure Container Apps sets CONTAINER_APP_NAME; a local `pdt run` does not.
-DEPLOYED = bool(os.environ.get("CONTAINER_APP_NAME"))
+# Azure Container Apps sets CONTAINER_APP_NAME and removes a claims header that
+# the visitor sends; only there are the claims trustworthy.
+AZURE = bool(os.environ.get("CONTAINER_APP_NAME"))
+# A local `pdt run` gives the app this URL; a deploy gives it the app's https URL.
+LOCAL = not AZURE and os.environ.get("PDT_URL", "").startswith("http://127.0.0.1:")
 ID_PATTERN = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
 
 _cache: dict = {}
@@ -128,10 +132,10 @@ def actions() -> list[dict]:
 
 def visitor(headers) -> dict:
     """Name, sign-in name, and admin flag of whoever sent this request."""
-    if not DEPLOYED:
+    if LOCAL:
         return {"name": "Local visitor", "upn": "", "admin": True, "local": True}
     claims: list[dict] = []
-    raw = headers.get("X-MS-CLIENT-PRINCIPAL", "")
+    raw = headers.get("X-MS-CLIENT-PRINCIPAL", "") if AZURE else ""
     if raw:
         try:
             claims = json.loads(base64.b64decode(raw + "=" * (-len(raw) % 4))).get("claims", [])
@@ -259,7 +263,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> int:
     port = int(os.environ["PDT_PORT"])
-    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1" if LOCAL else "0.0.0.0", port), Handler)
     signal.signal(signal.SIGTERM, stop)
     log("info", "serving", port=port, admin_group=bool(ADMIN_GROUP))
     try:

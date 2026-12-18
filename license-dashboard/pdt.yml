@@ -27,6 +27,6 @@ env:
   required:
     - LICENSE_DASHBOARD_ADMIN_GROUP
   optional:
-    # Set by Azure Container Apps; run.py uses it to tell a deployed app from
-    # a local `pdt run`, which has no sign-in.
+    # Set by Azure Container Apps; run.py trusts the sign-in claims only
+    # when it is set.
     - CONTAINER_APP_NAME
