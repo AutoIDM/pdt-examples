@@ -47,5 +47,13 @@ jobs:
             echo "The apps pin different pdt-cli versions:"; grep -HE 'pdt-cli' */run.py; exit 1
           fi
           uv tool install "pdt-cli==$pins"
+      - name: Check that AGENTS.md is the file that pdt init writes
+        run: |
+          pdt init "$RUNNER_TEMP/fresh" --yes > /dev/null
+          if ! diff -u AGENTS.md "$RUNNER_TEMP/fresh/AGENTS.md"; then
+            pin="$(pdt --version)"
+            echo "::error file=AGENTS.md::AGENTS.md is not the file that pdt-cli $pin writes. Refresh it with: d=\"\$(mktemp -d)\" && uvx --from pdt-cli==$pin pdt init \"\$d/p\" --yes && cp \"\$d/p/AGENTS.md\" AGENTS.md"
+            exit 1
+          fi
       - run: pdt validate
       - run: pdt run hello-world
