@@ -1,22 +1,31 @@
 # pdt-examples
-pdt-examples represents real customer projects.
 
-## purpose
-These exercise real scenarios against real systems.
+Real example solutions built with [pdt](https://github.com/AutoIDM/pdt), the tool that runs your app in your own cloud.
 
-The purpose is to ensure that pdt works with real scenarios. It is not to verify that pdt itself works in all environments. See [verify](https://github.com/AutoIDM/pdt/tree/main/verify) in the pdt repository for comprehensive pdt tests.
+## The examples
 
-## principles
-pdt-examples:
-- Every app pins the newest pdt release in the `pdt-cli` line at the top of its `run.py`. `pdt upgrade` raises the pins.
-- pdt-examples ci runs `pdt validate` and `pdt run hello-world` with that pdt release, and fails if they fail.
+| App | What it does | Type | Systems |
+| --- | --- | --- | --- |
+| [hello-world](hello-world) | Logs a greeting; a starting template for a new app. | Job, daily | None |
+| [azure-license-waste](azure-license-waste) | Finds Microsoft 365 licenses nobody uses and saves a workbook of them each run. | Job, weekly | Microsoft Graph |
+| [license-dashboard](license-dashboard) | Shows where license spend goes unused, and lets admins ask `azure-license-waste` to unassign licenses on its next run. | Web app | Microsoft Entra sign-in |
+| [intune-export](intune-export) | Exports the Intune configuration weekly and logs what changed since the last export. | Job, weekly | Microsoft Intune |
+| [monday-orphaned-account-report](monday-orphaned-account-report) | Lists active Monday users who have no active Entra ID account. | Job, daily | Monday, Entra ID, email |
+| [salesforce-netsuite-customer-sync](salesforce-netsuite-customer-sync) | Copies Salesforce accounts and contacts into NetSuite, as a full Meltano project. | Job, hourly | Salesforce, NetSuite |
 
-## todo - these go somewhere
+Each app's `pdt.yml` opens with comments covering what it does, the env vars it needs, and the permissions to grant in each system.
 
-verify docs:
-- test all docs both repos: document & run tests directly from documentation
+## Try one
 
-## support
+[Install pdt](https://github.com/AutoIDM/pdt#quick-start), clone this repository, and run the example that needs no credentials:
+
+```
+git clone https://github.com/AutoIDM/pdt-examples
+cd pdt-examples
+pdt run hello-world
+```
+
+## Support
 
 [AutoIDM](https://www.autoidm.com/service?utm_source=pdt_examples&utm_medium=referral&utm_campaign=pdt) makes pdt. Any issues, questions, ideas, or concerns? Use any of these methods to get a hold of us:
 
