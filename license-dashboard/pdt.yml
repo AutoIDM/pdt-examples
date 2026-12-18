@@ -21,8 +21,16 @@ storage:
   enabled: true
   read: [azure-license-waste]
 
-# LICENSE_DASHBOARD_ADMIN_GROUP is the object ID of the "License Dashboard
-# Admins" group; its members see the Unassign buttons.
+# Setup in each tenant:
+#   1. Create the security groups "License Dashboard Users" and "License
+#      Dashboard Admins", and add the people who may see the data or also
+#      unassign licenses.
+#   2. Put the object ID of "License Dashboard Admins" in
+#      LICENSE_DASHBOARD_ADMIN_GROUP; its members see the Unassign buttons.
+#   3. Deploy to Azure. Only there does run.py read the visitor's groups, so on
+#      another cloud nobody is an admin. A person in more than 200 groups gets
+#      no groups in the sign-in token, so is no admin either.
+#   4. Set up azure-license-waste, which carries out the unassign requests.
 env:
   required:
     - LICENSE_DASHBOARD_ADMIN_GROUP

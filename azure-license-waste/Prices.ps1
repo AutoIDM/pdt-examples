@@ -11,7 +11,9 @@
 #                   account reader role on that billing account.
 #   partner_center  Microsoft's retail price from the Partner Center price sheet.
 #                   Needs an enrolled CSP partner's app registration and the
-#                   refresh token of an Admin Agent or Sales Agent user:
+#                   refresh token of a Sales Agent user. Do not use an Admin
+#                   Agent: its token can administer the partner's customer
+#                   tenants, and the price sheet needs only Sales Agent:
 #                   PARTNER_CENTER_TENANT_ID, PARTNER_CENTER_CLIENT_ID,
 #                   PARTNER_CENTER_CLIENT_SECRET, PARTNER_CENTER_REFRESH_TOKEN,
 #                   and optionally PARTNER_CENTER_MARKET (US when unset).
@@ -70,7 +72,7 @@ function Get-BillingPrices([hashtable]$NameToSku) {
 
 # A price per SKU code from the Partner Center new-commerce price sheet, for
 # PARTNER_CENTER_MARKET (US when unset) in USD. The sheet needs an app+user
-# token of an Admin Agent or Sales Agent of an enrolled CSP partner.
+# token of a Sales Agent of an enrolled CSP partner.
 function Get-PartnerCenterPrices([hashtable]$NameToSku) {
     $names = 'PARTNER_CENTER_TENANT_ID', 'PARTNER_CENTER_CLIENT_ID', 'PARTNER_CENTER_CLIENT_SECRET', 'PARTNER_CENTER_REFRESH_TOKEN'
     if ($names | Where-Object { -not [Environment]::GetEnvironmentVariable($_) }) { return @{} }

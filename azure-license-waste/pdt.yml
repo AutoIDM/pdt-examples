@@ -13,10 +13,20 @@ run_scripts: [LicenseWasteAudit.ps1]
 storage:
   read: [license-dashboard]
 
-# The Entra app needs these Microsoft Graph application permissions, with
-# admin consent: User.Read.All, AuditLog.Read.All, Organization.Read.All, and
-# LicenseAssignment.ReadWrite.All to carry out unassign requests.
-# Sign-in dates also need an Entra ID P1 license.
+# Setup in each tenant:
+#   1. Register an Entra app for this job alone, and put its tenant ID, client
+#      ID, and client secret in PDT_AZURE_TENANT_ID, PDT_AZURE_CLIENT_ID, and
+#      PDT_AZURE_CLIENT_SECRET. Do not share it with other apps: it can remove
+#      licenses.
+#   2. Grant it these Microsoft Graph application permissions, with admin
+#      consent: User.Read.All, AuditLog.Read.All, Organization.Read.All, and
+#      LicenseAssignment.ReadWrite.All to carry out unassign requests.
+#   3. Sign-in dates need an Entra ID P1 license in the tenant.
+#   4. For billing prices, the tenant needs a Microsoft Customer Agreement
+#      billing account, and the app needs the Billing account reader role on
+#      it. Without them, prices come from Partner Center or license-prices.csv.
+#   5. For Partner Center prices, set the PARTNER_CENTER_* vars below with the
+#      refresh token of a Sales Agent of the CSP partner (see Prices.ps1).
 #
 # LICENSE_WASTE_INACTIVE_DAYS is how long an account can go without signing
 # in before its licenses count as waste (90 when unset).
