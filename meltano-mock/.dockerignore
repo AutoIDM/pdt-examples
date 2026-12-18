@@ -1,0 +1,7 @@
+.meltano/
+.pdt/
+.venv/
+.secrets/
+.env
+__pycache__/
+outbox/

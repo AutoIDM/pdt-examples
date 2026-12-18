@@ -107,7 +107,9 @@ def main() -> int:
     run_env = {
         "DUCKDB_PATH": str(duckdb_path),
         "ARTIFACTS_PATH": str(artifacts_dir) + os.sep,
-        "MELTANO_STATE_BACKEND_URI": (state_dir / "meltano").as_uri(),
+        # Meltano keeps the bookmarks in its system database. A file state
+        # backend fails on Windows, so the database file lives in state/.
+        "MELTANO_DATABASE_URI": "sqlite:///" + (state_dir / "meltano.db").as_posix(),
     }
     # tap-salesforce keeps the rotating refresh token in the user's data
     # folder, which a container discards. The hook writes it into the app's

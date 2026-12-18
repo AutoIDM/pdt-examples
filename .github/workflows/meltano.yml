@@ -1,0 +1,42 @@
+# Runs meltano-mock twice on each OS. The second run must start from the
+# bookmark that the first run saved in state/.
+
+name: meltano
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: meltano-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  meltano-mock:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      NO_COLOR: "1"
+      PDT_STEPS: extract transform load
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install the pdt version that meltano-mock pins
+        run: uv tool install "pdt-cli==$(grep -oE 'pdt-cli(\[apps\])?==[0-9.]+' meltano-mock/run.py | sed 's/.*==//')"
+      - name: First run
+        run: pdt run meltano-mock
+      - name: Second run starts from the bookmark
+        run: |
+          pdt run meltano-mock 2>&1 | tee second.log
+          grep "Reading rows changed after 2026-01-08T08:15:00+00:00" second.log

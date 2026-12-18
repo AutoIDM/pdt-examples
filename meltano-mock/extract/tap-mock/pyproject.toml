@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "tap-mock"
+version = "0.0.1"
+description = "Singer tap that reads customers from a CSV file."
+authors = ["AutoIDM <info@autoidm.com>"]
+license = "Apache-2.0"
+
+[tool.poetry.dependencies]
+python = ">=3.10"
+singer-sdk = "~=0.54.9"
+
+[build-system]
+requires = ["poetry-core==1.9.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.scripts]
+tap-mock = 'tap_mock:TapMock.cli'

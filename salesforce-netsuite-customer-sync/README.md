@@ -21,7 +21,7 @@ A contact whose Account has no NetSuite customer yet gets a NULL `company`. It s
 - `artifacts` exports the `autoidm` and `autoidm_state` tables to CSV through `target-csv-artifacts`, so a person can review pending changes before a load.
 - `load` reads the four `netsuite_*_target_*` tables with `tap-duckdb` and writes them to `target-netsuite`.
 
-`run.py` runs the jobs that `PDT_STEPS` names, in one `meltano run`. Each run works in a fresh directory under `.pdt/runs/`. Before the run it pulls `state/` from PDT storage, which holds `sync.duckdb` and the Meltano bookmarks. After the run it uploads the CSV artifacts to that run's folder, then pushes `state/` back. The push happens after a failed run too, because it releases the storage lock.
+`run.py` runs the jobs that `PDT_STEPS` names, in one `meltano run`. Each run works in a fresh directory under `.pdt/runs/`. Before the run it pulls `state/` from PDT storage, which holds `sync.duckdb` and `meltano.db`, the Meltano system database that keeps the bookmarks. After the run it uploads the CSV artifacts to that run's folder, then pushes `state/` back. The push happens after a failed run too, because it releases the storage lock.
 
 With no `PDT_STEPS`, the run is a test run. It runs `extract`, `transform`, and `artifacts`, leaves out `load`, and does not push `state/` back. So it writes nothing to NetSuite. Keep `PDT_STEPS` out of `.env`, and give the deployed job its value:
 

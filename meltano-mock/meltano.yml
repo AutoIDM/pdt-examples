@@ -1,0 +1,56 @@
+send_anonymous_usage_stats: false
+# The Python of the plugins. Keep it the same as the Python of the Dockerfile.
+# Without it Meltano uses the Python it runs on, which can be newer than the
+# newest Python that every plugin has a wheel for.
+python: '3.13'
+plugins:
+  extractors:
+  - name: tap-mock
+    namespace: tap_mock
+    pip_url: -e ./extract/tap-mock
+    executable: tap-mock
+    capabilities:
+    - state
+    - catalog
+    - discover
+    settings:
+    - name: path
+    config:
+      path: $MELTANO_PROJECT_ROOT/data/customers.csv
+  loaders:
+  - name: target-duckdb
+    variant: jwills
+    # Older commits load through a text-mode CSV file, which DuckDB cannot read
+    # on Windows. This commit loads through a JSONL file.
+    pip_url: git+https://github.com/MeltanoLabs/target-duckdb.git@004c2f2c41be738ce9e726c3609571776478686d duckdb==1.5.5
+    config:
+      filepath: $DUCKDB_PATH
+      default_target_schema: $MELTANO_EXTRACT__LOAD_SCHEMA
+  transformers:
+  - name: dbt
+    namespace: dbt_duckdb
+    pip_url: dbt-core==1.10.1 dbt-duckdb==1.11.0 duckdb==1.5.5
+    commands:
+      transform: run --exclude outbox
+      publish: run --select outbox
+    config:
+      target: duckdb
+      path: $DUCKDB_PATH
+      project_dir: $MELTANO_PROJECT_ROOT/transform
+      PROFILES_DIR: $MELTANO_PROJECT_ROOT/transform/profile
+      target_schema: main
+environments:
+- name: dev
+jobs:
+- name: extract
+  tasks:
+  - tap-mock target-duckdb
+- name: transform
+  tasks:
+  - dbt:transform
+- name: load
+  tasks:
+  - dbt:publish
+venv:
+  backend: uv
+project_id: 76a2c618-0b45-4770-b7b1-8ac81c58808c
