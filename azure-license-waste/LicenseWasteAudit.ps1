@@ -1,7 +1,8 @@
 # Finds Microsoft 365 licenses the tenant pays for that nobody uses, and writes
 # LicenseWaste-<date>.xlsx to PDT_OUTPUT_DIR: a Summary sheet, then one sheet
 # per finding listing what is behind it. It also writes license-data.json, the
-# raw licensed accounts and licenses, which the license-dashboard app reads.
+# raw licensed accounts and licenses, which the azure-license-dashboard app
+# reads.
 #
 # An account's paid licenses are waste when the account is disabled, has not
 # signed in for LICENSE_WASTE_INACTIVE_DAYS days (90 when unset), or was
@@ -146,7 +147,7 @@ $unpricedLicenses = @($unpricedHits | Group-Object License | ForEach-Object {
 
 $outputDir = $env:PDT_OUTPUT_DIR ?? $PSScriptRoot
 
-# The raw data behind the report, for the license-dashboard app.
+# The raw data behind the report, for the azure-license-dashboard app.
 $organization = Get-MgOrganization | Select-Object -First 1
 [ordered]@{
     generated = (Get-Date).ToUniversalTime().ToString('o')
