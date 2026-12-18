@@ -1,10 +1,12 @@
-# Unassign requests from the license-dashboard app, for LicenseWasteAudit.ps1,
-# which dot-sources this file and calls Invoke-LicenseRequests before it reads
-# any account, so the report it writes already shows what was removed.
+# Unassign requests from the azure-license-dashboard app, for
+# LicenseWasteAudit.ps1, which dot-sources this file and calls
+# Invoke-LicenseRequests before it reads any account, so the report it writes
+# already shows what was removed.
 #
 # An admin's click in the dashboard writes requests/<id>.json to the dashboard's
-# storage, which this job reads because its pdt.yml lists license-dashboard
-# under storage: read:. Each request runs once: its outcome goes into
+# storage, which this job reads because its pdt.yml lists
+# azure-license-dashboard under storage: read:. Each request runs once: its
+# outcome goes into
 # license-actions.json in this job's saved state, keyed by request id, where the
 # dashboard reads it back:
 #
@@ -28,7 +30,7 @@ function Invoke-LicenseRequests([hashtable]$SkuIds, [int]$MaxPerRun) {
     # command would otherwise stop the script in the job's container.
     $PSNativeCommandUseErrorActionPreference = $false
     $errors = Join-Path ([IO.Path]::GetTempPath()) "license-requests-ls-$PID.txt"
-    $listing = pdt storage license-dashboard ls requests/ --json 2>$errors
+    $listing = pdt storage azure-license-dashboard ls requests/ --json 2>$errors
     $entries = if ($LASTEXITCODE -eq 0 -and $listing) { @(($listing -join "`n") | ConvertFrom-Json) } else { @() }
     if ($LASTEXITCODE -ne 0) {
         $reason = (Get-Content $errors -ErrorAction Ignore | Select-Object -Last 1) ?? ''
@@ -53,7 +55,7 @@ function Invoke-LicenseRequests([hashtable]$SkuIds, [int]$MaxPerRun) {
     New-Item -ItemType Directory -Force $download | Out-Null
     foreach ($entry in $todo) {
         $file = Join-Path $download ([IO.Path]::GetFileName($entry.name))
-        pdt storage license-dashboard get $entry.name $file *> $null
+        pdt storage azure-license-dashboard get $entry.name $file *> $null
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path $file)) {
             Write-Warning "Could not read request $($entry.name); it stays pending for the next run."
             continue
