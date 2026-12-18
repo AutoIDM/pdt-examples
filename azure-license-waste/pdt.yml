@@ -6,12 +6,32 @@
 # Or a 5-field cron expression, for example "0 * * * *".
 schedule: "weekly"
 
-# The Entra app needs these Microsoft Graph application permissions, with
-# admin consent: User.Read.All, AuditLog.Read.All, Organization.Read.All.
-# Sign-in dates also need an Entra ID P1 license.
+# Prices.ps1 is loaded by LicenseWasteAudit.ps1, not run on its own.
+run_scripts: [LicenseWasteAudit.ps1]
+
+# Reads the unassign requests that admins make in the license-dashboard app.
+storage:
+  read: [license-dashboard]
+
+# Setup in each tenant:
+#   1. Register an Entra app for this job alone, and put its tenant ID, client
+#      ID, and client secret in PDT_AZURE_TENANT_ID, PDT_AZURE_CLIENT_ID, and
+#      PDT_AZURE_CLIENT_SECRET. Do not share it with other apps: it can remove
+#      licenses.
+#   2. Grant it these Microsoft Graph application permissions, with admin
+#      consent: User.Read.All, AuditLog.Read.All, Organization.Read.All, and
+#      LicenseAssignment.ReadWrite.All to carry out unassign requests.
+#   3. Sign-in dates need an Entra ID P1 license in the tenant.
+#   4. For billing prices, the tenant needs a Microsoft Customer Agreement
+#      billing account, and the app needs the Billing account reader role on
+#      it. Without them, prices come from Partner Center or license-prices.csv.
+#   5. For Partner Center prices, set the PARTNER_CENTER_* vars below with the
+#      refresh token of a Sales Agent of the CSP partner (see Prices.ps1).
 #
 # LICENSE_WASTE_INACTIVE_DAYS is how long an account can go without signing
 # in before its licenses count as waste (90 when unset).
+# LICENSE_WASTE_DASHBOARD_URL and LICENSE_WASTE_MOCK_PRICES (true/false) override
+# waste_alert.dashboard_url and prices.mock below for one deployment.
 env:
   required:
     - PDT_AZURE_TENANT_ID
@@ -19,3 +39,32 @@ env:
     - PDT_AZURE_CLIENT_SECRET
   optional:
     - LICENSE_WASTE_INACTIVE_DAYS
+    - LICENSE_WASTE_DASHBOARD_URL
+    - LICENSE_WASTE_MOCK_PRICES
+    # Partner Center price list (see Prices.ps1); the first four or none.
+    - PARTNER_CENTER_TENANT_ID
+    - PARTNER_CENTER_CLIENT_ID
+    - PARTNER_CENTER_CLIENT_SECRET
+    - PARTNER_CENTER_REFRESH_TOKEN
+    - PARTNER_CENTER_MARKET
+
+config:
+  # Where license prices come from; see Prices.ps1. They refresh every
+  # refresh_days. mock: true makes up realistic prices instead, for a developer
+  # tenant whose licenses bill $0.
+  prices:
+    refresh_days: 30
+    sources: [billing, partner_center, csv]
+    mock: false
+
+  # When a run finds more monthly waste than this (USD), it posts a card to
+  # every Teams alert of the project (`pdt alerts setup`). Set dashboard_url to
+  # the deployed license-dashboard app to add an "Open dashboard" button.
+  waste_alert:
+    monthly_threshold: 200
+    dashboard_url: ""
+
+  # The most unassign requests from license-dashboard that one run carries out,
+  # oldest first; the rest wait for the next run.
+  unassign:
+    max_per_run: 20

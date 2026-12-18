@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>License Waste Dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f8fb;
+    --surface-1: #ffffff;
+    --border: #dfe1e4;
+    --text-primary: #191919;
+    --text-secondary: #5b646f;
+    --accent: #007dd9;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --grid: #ececec;
+    --selected: #eaf3fc;
+    --critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #111111;
+      --surface-1: #191919;
+      --border: #333333;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --accent: #338ced;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --grid: #2a2a2a;
+      --selected: #1b2836;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--surface-0); color: var(--text-primary);
+    font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between;
+    padding: 20px 28px 16px; background: var(--surface-1); border-bottom: 1px solid var(--border);
+  }
+  h1 { margin: 0; font-size: 22px; color: var(--accent); font-weight: 650; }
+  .sub { color: var(--text-secondary); font-size: 13px; }
+  .controls { display: flex; gap: 8px; align-items: center; color: var(--text-secondary); font-size: 13px; }
+  select, input[type=search] {
+    font: inherit; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px;
+  }
+  main { padding: 20px 28px 40px; max-width: 1400px; margin: 0 auto; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile .label { color: var(--text-secondary); font-size: 12.5px; }
+  .tile .value { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .note { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+  h2 { font-size: 15px; margin: 0 0 4px; font-weight: 650; }
+  .section-note { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 10px; }
+  .scenarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-bottom: 22px; }
+  .scenario {
+    text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 4px; transition: border-color .12s, background .12s;
+  }
+  .scenario:hover { border-color: var(--accent); }
+  .scenario[aria-pressed=true] { border-color: var(--accent); background: var(--selected); box-shadow: inset 3px 0 0 var(--accent); }
+  .scenario .name { font-weight: 600; }
+  .scenario .desc { color: var(--text-secondary); font-size: 12.5px; flex: 1; }
+  .scenario .nums { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .scenario .cost { font-weight: 650; }
+  .scenario .count { color: var(--text-secondary); }
+  .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+  @media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; position: relative; }
+  .bars { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .bar-row { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+  .bar-row .bl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { height: 18px; position: relative; }
+  .bar { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bar-row .bv { font-variant-numeric: tabular-nums; color: var(--text-primary); min-width: 70px; text-align: right; }
+  .bar-row:hover .bar { filter: brightness(1.12); }
+  .hist { display: flex; align-items: flex-end; gap: 2px; height: 170px; margin-top: 14px; border-bottom: 1px solid var(--border); }
+  .hcol { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; padding: 0 3px; }
+  .hcol .hb { width: 100%; max-width: 54px; border-radius: 4px 4px 0 0; min-height: 0; }
+  .hcol .hn { font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+  .hlabels { display: flex; gap: 2px; margin-top: 6px; }
+  .hlabels div { flex: 1; text-align: center; font-size: 11.5px; color: var(--text-secondary); }
+  .legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 10; display: none;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 9px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.14);
+  }
+  .table-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 7px 8px; cursor: pointer; user-select: none; white-space: nowrap; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  tbody tr:hover { background: var(--selected); }
+  .muted { color: var(--text-secondary); }
+  .empty { padding: 30px; text-align: center; color: var(--text-secondary); }
+  .error { margin: 40px auto; max-width: 640px; background: var(--surface-1); border: 1px solid var(--critical); border-radius: 10px; padding: 20px; }
+  .head-right { display: flex; gap: 18px; align-items: center; }
+  .profile { position: relative; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--accent); color: #fff; font: 600 14px/36px inherit; letter-spacing: .02em;
+  }
+  .avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .menu {
+    position: absolute; right: 0; top: 44px; z-index: 20; min-width: 250px; display: none;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 6px;
+  }
+  .menu.open { display: block; }
+  .menu .who { padding: 10px 10px 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .menu .who b { display: block; }
+  .menu a, .menu .disabled { display: block; padding: 8px 10px; border-radius: 6px; color: var(--text-primary); text-decoration: none; }
+  .menu a:hover { background: var(--selected); }
+  .menu .disabled { color: var(--text-secondary); font-size: 12.5px; }
+  .role { display: inline-block; margin-top: 4px; font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border); color: var(--text-secondary); }
+  .role.admin { border-color: var(--accent); color: var(--accent); }
+  .chips { display: flex; flex-direction: column; gap: 4px; }
+  .chip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    font: inherit; font-size: 12px; padding: 2px 9px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .badge { font-size: 11.5px; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
+  .badge::before { margin-right: 4px; }
+  .badge.pending { background: #fff4d6; color: #7a5300; }
+  .badge.pending::before { content: "⏳"; }
+  .badge.removed, .badge.already-removed { background: #ddf4e1; color: #0b5c1b; }
+  .badge.removed::before, .badge.already-removed::before { content: "✓"; }
+  .badge.failed { background: #fde3e3; color: #8a1c1d; }
+  .badge.failed::before { content: "✕"; }
+  @media (prefers-color-scheme: dark) {
+    .badge.pending { background: #3a2f12; color: #f5c95b; }
+    .badge.removed, .badge.already-removed { background: #163a1d; color: #7fdc8e; }
+    .badge.failed { background: #3d1a1a; color: #f29a9a; }
+  }
+  .actions-panel { margin-top: 22px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Microsoft 365 License Waste</h1>
+    <div class="sub" id="meta">Loading…</div>
+  </div>
+  <div class="head-right">
+    <label class="controls">Idle after
+      <select id="days">
+        <option value="30">30 days</option>
+        <option value="60">60 days</option>
+        <option value="90" selected>90 days</option>
+        <option value="180">180 days</option>
+      </select>
+    </label>
+    <div class="profile" id="profile"></div>
+  </div>
+</header>
+<main id="main"></main>
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+const DAY = 86400000;
+
+// A license each key already includes: holding both pays twice for the same service.
+const INCLUDES = {
+  SPE_E5: ["SPE_E3", "ENTERPRISEPREMIUM", "ENTERPRISEPACK", "STANDARDPACK", "OFFICESUBSCRIPTION", "SPB",
+           "O365_BUSINESS_PREMIUM", "O365_BUSINESS_ESSENTIALS", "O365_BUSINESS", "EXCHANGESTANDARD",
+           "EXCHANGEENTERPRISE", "AAD_PREMIUM", "AAD_PREMIUM_P2", "EMS", "EMSPREMIUM", "POWER_BI_PRO"],
+  SPE_E3: ["ENTERPRISEPACK", "STANDARDPACK", "OFFICESUBSCRIPTION", "O365_BUSINESS_PREMIUM",
+           "O365_BUSINESS_ESSENTIALS", "O365_BUSINESS", "EXCHANGESTANDARD", "EXCHANGEENTERPRISE", "AAD_PREMIUM", "EMS"],
+  ENTERPRISEPREMIUM: ["ENTERPRISEPACK", "STANDARDPACK", "OFFICESUBSCRIPTION", "O365_BUSINESS_PREMIUM",
+           "O365_BUSINESS_ESSENTIALS", "O365_BUSINESS", "EXCHANGESTANDARD", "EXCHANGEENTERPRISE", "POWER_BI_PRO"],
+  ENTERPRISEPACK: ["STANDARDPACK", "OFFICESUBSCRIPTION", "O365_BUSINESS_ESSENTIALS", "O365_BUSINESS",
+           "EXCHANGESTANDARD", "EXCHANGEENTERPRISE"],
+  SPB: ["O365_BUSINESS_PREMIUM", "O365_BUSINESS_ESSENTIALS", "O365_BUSINESS", "EXCHANGESTANDARD", "AAD_PREMIUM"],
+  O365_BUSINESS_PREMIUM: ["O365_BUSINESS_ESSENTIALS", "O365_BUSINESS", "EXCHANGESTANDARD"],
+  EMSPREMIUM: ["EMS", "AAD_PREMIUM", "AAD_PREMIUM_P2"],
+  EMS: ["AAD_PREMIUM"],
+  AAD_PREMIUM_P2: ["AAD_PREMIUM"],
+  EXCHANGEENTERPRISE: ["EXCHANGESTANDARD"],
+  PBI_PREMIUM_PER_USER: ["POWER_BI_PRO"],
+};
+
+const money = n => n == null ? "—" : n.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: n % 1 ? 2 : 0 });
+const date = s => s ? new Date(s).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "Never";
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "style") for (const [p, val] of Object.entries(v)) {
+      if (p.startsWith("--")) n.style.setProperty(p, val); else n.style[p] = val;
+    }
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v != null) n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k instanceof Node ? k : String(k));
+  return n;
+};
+
+let data, skus, selected = "all", query = "", sortKey = "cost", sortDir = -1;
+let me = { admin: false }, acts = [];
+
+const STATUS_TEXT = { pending: "Pending removal", removed: "Removed", "already-removed": "Already removed", failed: "Failed" };
+// The newest request for this account and license, if any.
+const actionFor = (upn, code) => acts.find(a => a.userPrincipalName.toLowerCase() === upn.toLowerCase() && a.skuPartNumber === code);
+
+async function post(path, body) {
+  const res = await fetch(path, { method: "POST", body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json", "X-Requested-With": "license-dashboard" } });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || res.statusText);
+  return out;
+}
+
+async function unassign(row, code, button) {
+  const name = skus[code]?.name || code;
+  if (!confirm(`Unassign ${name} from ${row.name} (${row.upn})?\n\nThe azure-license-waste job removes it on its next run. You can cancel until then.`)) return;
+  button.disabled = true;
+  try { await post("api/unassign", { userPrincipalName: row.upn, skuPartNumber: code }); await refreshActions(); }
+  catch (e) { alert("Could not request it: " + e.message); button.disabled = false; }
+}
+
+async function cancelRequest(action, button) {
+  button.disabled = true;
+  try { await post("api/cancel", { id: action.id }); await refreshActions(); }
+  catch (e) { alert("Could not cancel it: " + e.message); button.disabled = false; }
+}
+
+async function refreshActions() {
+  const res = await fetch("api/actions");
+  if (!res.ok) return;
+  const before = new Set(acts.filter(a => a.status === "pending").map(a => a.id));
+  acts = await res.json();
+  // A request the job just finished means a newer report with new totals.
+  if (acts.some(a => before.has(a.id) && a.status !== "pending")) {
+    const fresh = await fetch("api/data");
+    if (fresh.ok) { data = await fresh.json(); skus = Object.fromEntries(data.licenses.map(l => [l.skuPartNumber, l])); }
+  }
+  if (data) render();
+}
+
+function badge(status) { return el("span", { class: "badge " + status }, STATUS_TEXT[status] || status); }
+
+function licenseChips(r) {
+  return el("div", { class: "chips" }, r.codes.map(code => {
+    const action = actionFor(r.upn, code);
+    const parts = [el("span", {}, skus[code]?.name || code)];
+    if (action && action.status !== "cancelled") {
+      parts.push(badge(action.status));
+      if (action.status === "pending" && me.admin) {
+        parts.push(el("button", { class: "btn", onclick: e => cancelRequest(action, e.currentTarget) }, "Cancel"));
+      }
+    }
+    if (me.admin && (!action || action.status === "failed")) {
+      parts.push(el("button", { class: "btn", title: "Remove this license on the next report run",
+        onclick: e => unassign(r, code, e.currentTarget) }, "Unassign"));
+    }
+    return el("div", { class: "chip" }, parts);
+  }));
+}
+
+function renderProfile() {
+  const host = document.getElementById("profile");
+  const initials = (me.name || "?").split(/[\s.@]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
+  const menu = el("div", { class: "menu", role: "menu" },
+    el("div", { class: "who" }, el("b", {}, me.name || "Signed in"), el("span", { class: "muted" }, me.upn || ""),
+      el("div", {}, el("span", { class: "role" + (me.admin ? " admin" : "") }, me.admin ? "Admin: can unassign" : "Viewer"))),
+    me.local
+      ? el("div", { class: "disabled" }, "Local run: no sign-in, so switching accounts and signing out are off.")
+      : [el("a", { role: "menuitem", href: "/.auth/login/aad?prompt=select_account&post_login_redirect_uri=/" }, "Switch account"),
+         el("a", { role: "menuitem", href: "/.auth/logout?post_logout_redirect_uri=/" }, "Sign out")]);
+  const button = el("button", { class: "avatar", "aria-haspopup": "menu", "aria-label": `Account: ${me.name || ""}`,
+    title: me.name || "", onclick: e => { e.stopPropagation(); menu.classList.toggle("open"); } }, initials);
+  host.replaceChildren(button, menu);
+}
+document.addEventListener("click", e => {
+  const menu = document.querySelector(".menu.open");
+  if (menu && !menu.contains(e.target)) menu.classList.remove("open");
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelector(".menu.open")?.classList.remove("open"); });
+
+function actionsPanel() {
+  const shown = acts.filter(a => a.status !== "cancelled");
+  const panel = el("div", { class: "panel actions-panel" }, el("h2", {}, "License changes"),
+    el("p", { class: "section-note" }, me.admin
+      ? "Licenses you asked to unassign. The azure-license-waste job removes them on its next run; cancel any that are still pending."
+      : "Licenses an admin asked to unassign. The azure-license-waste job removes them on its next run."));
+  if (!shown.length) { panel.append(el("div", { class: "empty" }, "No license changes requested yet.")); return panel; }
+  const body = el("tbody", {}, shown.map(a => el("tr", {},
+    el("td", {}, a.displayName || a.userPrincipalName, el("div", { class: "muted" }, a.userPrincipalName)),
+    el("td", {}, a.licenseName),
+    el("td", {}, a.requestedBy, el("div", { class: "muted" }, new Date(a.requestedAt).toLocaleString())),
+    el("td", {}, badge(a.status),
+      a.completedAt ? el("div", { class: "muted" }, new Date(a.completedAt).toLocaleString()) : null,
+      a.message ? el("div", { class: "muted" }, a.message) : null),
+    el("td", {}, a.status === "pending" && me.admin
+      ? el("button", { class: "btn", onclick: e => cancelRequest(a, e.currentTarget) }, "Cancel") : ""))));
+  panel.append(el("table", {}, el("thead", {}, el("tr", {},
+    ["Account", "License", "Requested by", "Status", ""].map(h => el("th", { style: { cursor: "default" } }, h)))), body));
+  return panel;
+}
+const tip = document.getElementById("tip");
+
+function showTip(e, text) {
+  tip.textContent = text; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = (e.clientY + 14) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+// Every finding for an idle threshold of `days`. Waste findings count toward the
+// total; review findings are worth a look but may be fine.
+function analyze(days) {
+  const now = Date.parse(data.generated);
+  const cutoff = now - days * DAY;
+  const priceOf = code => skus[code]?.monthlyPrice ?? null;
+  const sum = codes => codes.some(c => priceOf(c) == null) ? null : codes.reduce((t, c) => t + priceOf(c), 0);
+  const rows = [];
+  const add = (scenario, a, codes, detail) => rows.push({
+    scenario, name: a.displayName, upn: a.userPrincipalName, department: a.department || "",
+    lastSignIn: a.lastSignIn, licenses: codes.map(c => skus[c]?.name || c), codes, cost: sum(codes),
+    count: codes.length, detail,
+  });
+
+  for (const a of data.accounts) {
+    const last = a.lastSignIn ? Date.parse(a.lastSignIn) : null;
+    const created = a.created ? Date.parse(a.created) : null;
+    const idleDays = last ? Math.floor((now - last) / DAY) : null;
+    let idle = null;
+    if (!a.enabled) idle = "disabled";
+    else if (last == null && created != null && created < cutoff) idle = "never";
+    else if (last != null && last < cutoff) idle = "inactive";
+    if (idle) {
+      add(idle, a, a.licenses, idle === "inactive" ? `Idle ${idleDays} days`
+        : idle === "never" ? `Created ${date(a.created)}` : "Account disabled");
+      continue;  // every license on it is already counted
+    }
+    const redundant = a.licenses.filter(c => a.licenses.some(o => o !== c && (INCLUDES[o] || []).includes(c)));
+    if (redundant.length) {
+      const by = a.licenses.filter(o => redundant.some(c => (INCLUDES[o] || []).includes(c)));
+      add("overlap", a, redundant, "Included in " + by.map(c => skus[c]?.name || c).join(", "));
+    }
+    if (a.userType === "Guest") add("guest", a, a.licenses, "Guest account");
+    if (last != null && idleDays >= Math.round(days / 2)) add("idling", a, a.licenses, `Idle ${idleDays} days`);
+  }
+
+  for (const [code, s] of Object.entries(skus)) {
+    const free = s.purchased - s.assigned;
+    if (free > 0 && s.monthlyPrice !== 0 && s.appliesTo === "User") {
+      rows.push({
+        scenario: "unassigned", name: s.name, upn: code, department: "", lastSignIn: undefined,
+        licenses: [s.name], count: free, cost: s.monthlyPrice == null ? null : free * s.monthlyPrice,
+        detail: `${s.assigned} of ${s.purchased} assigned`,
+      });
+    }
+  }
+  return rows;
+}
+
+const SCENARIOS = [
+  { id: "disabled", waste: true, name: "Disabled accounts", desc: d => "Turned-off accounts still holding paid licenses." },
+  { id: "never", waste: true, name: "Never signed in", desc: d => `Created over ${d} days ago and never used.` },
+  { id: "inactive", waste: true, name: "Inactive accounts", desc: d => `Enabled, but no sign-in for ${d}+ days.` },
+  { id: "unassigned", waste: true, name: "Unassigned seats", desc: d => "Seats bought that nobody holds.", unit: "seats" },
+  { id: "overlap", waste: true, name: "Overlapping licenses", desc: d => "A license another of the account's licenses already includes." },
+  { id: "idling", waste: false, name: "Going idle", desc: d => `No sign-in for ${Math.round(d / 2)}–${d - 1} days. Not waste yet.` },
+  { id: "guest", waste: false, name: "Guests with paid licenses", desc: d => "External accounts the tenant pays for." },
+];
+
+function render() {
+  const days = +document.getElementById("days").value;
+  const rows = analyze(days);
+  const main = document.getElementById("main");
+  main.replaceChildren();
+
+  const waste = rows.filter(r => SCENARIOS.find(s => s.id === r.scenario).waste);
+  const monthly = waste.reduce((t, r) => t + (r.cost || 0), 0);
+  const unpriced = waste.filter(r => r.cost == null).length;
+  const wastedLicenses = waste.reduce((t, r) => t + r.count, 0);
+  const paid = Object.values(skus).filter(s => s.monthlyPrice !== 0 && s.appliesTo === "User");
+  const purchased = paid.reduce((t, s) => t + s.purchased, 0);
+  const spend = paid.reduce((t, s) => t + s.purchased * (s.monthlyPrice || 0), 0);
+
+  // Requests the job has not run yet, for licenses the newest report still shows.
+  const pending = acts.filter(a => a.status === "pending" && data.accounts.some(x =>
+    x.userPrincipalName.toLowerCase() === a.userPrincipalName.toLowerCase() && x.licenses.includes(a.skuPartNumber)));
+  const pendingCost = pending.reduce((t, a) => t + (skus[a.skuPartNumber]?.monthlyPrice || 0), 0);
+  main.append(el("div", { class: "tiles" },
+    tile("Monthly waste", money(monthly), pending.length
+      ? `${money(pendingCost)}/mo of it pending removal (${pending.length})`
+      : unpriced ? `${unpriced} finding(s) unpriced, not counted` : `of ${money(spend)} monthly license spend`),
+    tile("Annual waste", money(monthly * 12), data.prices?.mock ? "at mock prices" : "at current prices"),
+    tile("Wasted licenses", wastedLicenses.toLocaleString(), `of ${purchased.toLocaleString()} paid seats purchased`),
+    tile("Licensed accounts", data.accounts.length.toLocaleString(),
+      `${waste.filter(r => ["disabled", "never", "inactive"].includes(r.scenario)).length} unused`),
+  ));
+
+  main.append(el("h2", {}, "Scenarios"),
+    el("p", { class: "section-note" }, "Choose one to list what is behind it. Waste scenarios add up to the totals above; review scenarios are worth a look but may be fine."));
+  const grid = el("div", { class: "scenarios" });
+  for (const s of SCENARIOS) {
+    const mine = rows.filter(r => r.scenario === s.id);
+    const cost = mine.some(r => r.cost == null) && !mine.some(r => r.cost != null) ? null : mine.reduce((t, r) => t + (r.cost || 0), 0);
+    const n = s.id === "unassigned" ? mine.reduce((t, r) => t + r.count, 0) : mine.length;
+    grid.append(el("button", {
+      class: "scenario", "aria-pressed": String(selected === s.id),
+      onclick: () => { selected = selected === s.id ? "all" : s.id; render(); },
+    },
+      el("span", { class: "tag" }, s.waste ? "Waste" : "Review"),
+      el("span", { class: "name" }, s.name),
+      el("span", { class: "desc" }, s.desc(days)),
+      el("span", { class: "nums" },
+        el("span", { class: "count" }, `${n} ${s.unit || (n === 1 ? "account" : "accounts")}`),
+        el("span", { class: "cost" }, `${money(cost)}/mo`)),
+    ));
+  }
+  main.append(grid);
+
+  main.append(el("div", { class: "row" }, wasteByLicense(waste), signInAges(days)));
+  main.append(table(rows, days));
+  main.append(actionsPanel());
+}
+
+function tile(label, value, note) {
+  return el("div", { class: "tile" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), el("div", { class: "note" }, note));
+}
+
+function wasteByLicense(waste) {
+  const by = {};
+  const price = Object.fromEntries(Object.values(skus).map(s => [s.name, s.monthlyPrice || 0]));
+  for (const r of waste) {
+    for (const name of r.licenses) {
+      const seats = r.scenario === "unassigned" ? r.count : 1;
+      by[name] ??= { n: 0, cost: 0 };
+      by[name].n += seats;
+      by[name].cost += seats * (price[name] ?? 0);
+    }
+  }
+  const items = Object.entries(by).sort((a, b) => b[1].cost - a[1].cost);
+  const max = Math.max(1, ...items.map(([, v]) => v.cost));
+  const panel = el("div", { class: "panel" }, el("h2", {}, "Monthly waste by license"),
+    el("p", { class: "section-note" }, "Across every waste scenario."));
+  if (!items.length) { panel.append(el("div", { class: "empty" }, "No waste found.")); return panel; }
+  const bars = el("div", { class: "bars" });
+  for (const [name, v] of items) {
+    const row = el("div", { class: "bar-row",
+      onmousemove: e => showTip(e, `${name}: ${v.n} license${v.n === 1 ? "" : "s"}, ${money(v.cost)}/mo`), onmouseleave: hideTip },
+      el("span", { class: "bl", title: name }, name),
+      el("div", { class: "bar-track" }, el("div", { class: "bar", style: { width: (v.cost / max * 100) + "%", background: "var(--series-1)" } })),
+      el("span", { class: "bv" }, money(v.cost)));
+    bars.append(row);
+  }
+  panel.append(bars);
+  return panel;
+}
+
+function signInAges(days) {
+  const now = Date.parse(data.generated);
+  const buckets = [["< 7d", 0, 7], ["7–30d", 7, 30], ["30–60d", 30, 60], ["60–90d", 60, 90], ["90–180d", 90, 180], ["180d+", 180, Infinity]];
+  const counts = buckets.map(() => 0);
+  let never = 0;
+  for (const a of data.accounts.filter(a => a.enabled)) {
+    if (!a.lastSignIn) { never++; continue; }
+    const d = (now - Date.parse(a.lastSignIn)) / DAY;
+    counts[buckets.findIndex(([, lo, hi]) => d >= lo && d < hi)]++;
+  }
+  const cols = [...buckets.map((b, i) => ({ label: b[0], n: counts[i], idle: b[1] >= days })), { label: "Never", n: never, idle: true }];
+  const max = Math.max(1, ...cols.map(c => c.n));
+  const panel = el("div", { class: "panel" }, el("h2", {}, "Last sign-in of enabled, licensed accounts"),
+    el("div", { class: "legend" },
+      el("span", { style: { "--c": "var(--series-1)" } }, "Active"),
+      el("span", { style: { "--c": "var(--series-2)" } }, `Idle ${days}+ days or never`)));
+  const hist = el("div", { class: "hist" });
+  for (const c of cols) {
+    hist.append(el("div", { class: "hcol", onmousemove: e => showTip(e, `${c.label}: ${c.n} account${c.n === 1 ? "" : "s"}`), onmouseleave: hideTip },
+      c.n ? el("span", { class: "hn" }, c.n) : null,
+      el("div", { class: "hb", style: { height: (c.n / max * 82) + "%", background: c.idle ? "var(--series-2)" : "var(--series-1)" } })));
+  }
+  panel.append(hist, el("div", { class: "hlabels" }, cols.map(c => el("div", {}, c.label))));
+  return panel;
+}
+
+function table(rows, days) {
+  const s = SCENARIOS.find(s => s.id === selected);
+  const shown = rows
+    .filter(r => selected === "all" ? SCENARIOS.find(x => x.id === r.scenario).waste : r.scenario === selected)
+    .filter(r => !query || [r.name, r.upn, r.department, r.licenses.join(" ")].join(" ").toLowerCase().includes(query))
+    .sort((a, b) => {
+      const va = a[sortKey], vb = b[sortKey];
+      if (sortKey === "lastSignIn") return sortDir * ((va ? Date.parse(va) : 0) - (vb ? Date.parse(vb) : 0));
+      if (typeof va === "number" || typeof vb === "number") return sortDir * ((va ?? -1) - (vb ?? -1));
+      return sortDir * String(va).localeCompare(String(vb));
+    });
+  const search = el("input", { type: "search", placeholder: "Filter by name, department, license", value: query,
+    style: { width: "280px" }, oninput: e => { query = e.target.value.toLowerCase(); const pos = e.target.selectionStart; render(); const n = document.querySelector("input[type=search]"); n.focus(); n.setSelectionRange(pos, pos); } });
+  const panel = el("div", { class: "panel" },
+    el("div", { class: "table-head" },
+      el("div", {}, el("h2", {}, s ? s.name : "All waste"),
+        el("p", { class: "section-note", style: { margin: 0 } }, `${shown.length} row${shown.length === 1 ? "" : "s"}` + (s ? "" : ". Choose a scenario above to narrow it."))),
+      search));
+  if (!shown.length) { panel.append(el("div", { class: "empty" }, "Nothing here.")); return panel; }
+  const cols = [
+    ["scenario", "Finding"], ["name", "Account / license"], ["department", "Department"],
+    ["lastSignIn", "Last sign-in"], ["licenses", "Licenses"], ["count", "Count", "num"], ["cost", "Monthly cost", "num"],
+  ];
+  const head = el("tr", {}, cols.map(([k, label, cls]) => el("th", { class: cls,
+    onclick: () => { sortDir = sortKey === k ? -sortDir : (k === "cost" || k === "count" ? -1 : 1); sortKey = k; render(); } },
+    label + (sortKey === k ? (sortDir > 0 ? " ▲" : " ▼") : ""))));
+  const body = el("tbody", {}, shown.map(r => el("tr", {},
+    el("td", {}, SCENARIOS.find(x => x.id === r.scenario).name, el("div", { class: "muted" }, r.detail)),
+    el("td", {}, r.name, el("div", { class: "muted" }, r.upn)),
+    el("td", {}, r.department),
+    el("td", {}, r.lastSignIn === undefined ? "" : date(r.lastSignIn)),
+    el("td", {}, r.codes && r.scenario !== "unassigned" ? licenseChips(r) : r.licenses.join(", ")),
+    el("td", { class: "num" }, r.count),
+    el("td", { class: "num" }, money(r.cost)))));
+  panel.append(el("table", {}, el("thead", {}, head), body));
+  return panel;
+}
+
+async function load() {
+  const [meRes, actsRes] = await Promise.all([fetch("api/me"), fetch("api/actions")]);
+  if (meRes.ok) me = await meRes.json();
+  if (actsRes.ok) acts = await actsRes.json();
+  renderProfile();
+  const res = await fetch("api/data");
+  const body = await res.json();
+  if (!res.ok || body.error) {
+    document.getElementById("meta").textContent = "";
+    document.getElementById("main").replaceChildren(el("div", { class: "error" },
+      el("h2", {}, "No license data yet"), el("p", {}, body.error || res.statusText)));
+    return;
+  }
+  data = body;
+  skus = Object.fromEntries(data.licenses.map(l => [l.skuPartNumber, l]));
+  document.getElementById("meta").textContent =
+    `${data.tenant?.name || "Tenant"} · data from ${new Date(data.generated).toLocaleString()}` +
+    (data.prices?.mock ? " · MOCK PRICES (developer tenant), not real spend" : "") +
+    (data.prices?.fetched ? ` · prices refreshed ${new Date(data.prices.fetched).toLocaleDateString()}` : "");
+  render();
+}
+document.getElementById("days").addEventListener("change", render);
+load();
+// Keep request statuses current while the page stays open.
+setInterval(refreshActions, 30000);
+</script>
+</body>
+</html>
