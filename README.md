@@ -1,6 +1,6 @@
 # pdt-examples
 
-Real example solutions built with [pdt](https://github.com/AutoIDM/pdt), the tool that runs your app in your own cloud.
+Real example solutions built with [pdt](https://github.com/AutoIDM/pdt).
 
 ## The examples
 
@@ -13,11 +13,9 @@ Real example solutions built with [pdt](https://github.com/AutoIDM/pdt), the too
 | [monday-orphaned-account-report](monday-orphaned-account-report) | Lists active Monday users who have no active Entra ID account. | Job, daily | Monday, Entra ID, email |
 | [salesforce-netsuite-customer-sync](salesforce-netsuite-customer-sync) | Copies Salesforce accounts and contacts into NetSuite, as a full Meltano project. | Job, hourly | Salesforce, NetSuite |
 
-Each app's `pdt.yml` opens with comments covering what it does, the env vars it needs, and the permissions to grant in each system.
-
 ## Try one
 
-[Install pdt](https://github.com/AutoIDM/pdt#quick-start), clone this repository, and run the example that needs no credentials:
+[Install pdt](https://github.com/AutoIDM/pdt#quick-start), clone this repository, and run hello world:
 
 ```
 git clone https://github.com/AutoIDM/pdt-examples
@@ -31,3 +29,4 @@ pdt run hello-world
 
 1. [Discord](https://autoidm.com/discord)
 2. Report a problem at https://github.com/AutoIDM/pdt-examples/issues.
+3. [Help center](https://autoidm.com/help)
