@@ -27,6 +27,6 @@ pdt run hello-world
 
 [AutoIDM](https://www.autoidm.com/service?utm_source=pdt_examples&utm_medium=referral&utm_campaign=pdt) makes pdt. Any issues, questions, ideas, or concerns? Use any of these methods to get a hold of us:
 
-1. [Discord](https://autoidm.com/discord)
-2. Report a problem at https://github.com/AutoIDM/pdt-examples/issues.
-3. [Help center](https://autoidm.com/help)
+1. [Help center](https://autoidm.com/help?utm_source=pdt_examples&utm_medium=referral&utm_campaign=pdt)
+2. [Discord](https://autoidm.com/discord?utm_source=pdt_examples&utm_medium=referral&utm_campaign=pdt)
+3. Report a problem at https://github.com/AutoIDM/pdt-examples/issues.
