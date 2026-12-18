@@ -53,3 +53,8 @@ config:
   waste_alert:
     monthly_threshold: 200
     dashboard_url: ""
+
+  # The most unassign requests from license-dashboard that one run carries out,
+  # oldest first; the rest wait for the next run.
+  unassign:
+    max_per_run: 20

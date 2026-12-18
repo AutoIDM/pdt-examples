@@ -37,7 +37,7 @@ Connect-MgGraph -TenantId $env:PDT_AZURE_TENANT_ID -NoWelcome `
 # Carry out the dashboard's unassign requests first, so this run's report shows them.
 $skuIds = @{}
 Get-MgSubscribedSku -All | ForEach-Object { $skuIds[$_.SkuPartNumber] = $_.SkuId }
-$removedNow = Invoke-LicenseRequests $skuIds
+$removedNow = Invoke-LicenseRequests $skuIds ([int]($config.unassign.max_per_run ?? 20))
 
 # SkuId -> the license's name, monthly price ($null when unknown), and seat counts.
 $licenses = @{}

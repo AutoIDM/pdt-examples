@@ -18,7 +18,7 @@
 
 # Returns "<upn>|<sku>" (lowercase upn) for each license this run removed, because
 # Graph can still list it on the account for a few minutes afterwards.
-function Invoke-LicenseRequests([hashtable]$SkuIds) {
+function Invoke-LicenseRequests([hashtable]$SkuIds, [int]$MaxPerRun) {
     $removedNow = @{}
     $statePath = Join-Path $env:PDT_STATE_DIR 'license-actions.json'
     $results = if (Test-Path $statePath) { Get-Content $statePath -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
@@ -38,10 +38,15 @@ function Invoke-LicenseRequests([hashtable]$SkuIds) {
     }
     Remove-Item $errors -ErrorAction Ignore
     $todo = @($entries | Where-Object { $_.type -eq 'file' -and $_.name -like '*.json' } |
-        Where-Object { -not $results.ContainsKey([IO.Path]::GetFileNameWithoutExtension($_.name)) })
+        Where-Object { -not $results.ContainsKey([IO.Path]::GetFileNameWithoutExtension($_.name)) } |
+        Sort-Object name)
     if (-not $todo) {
         Write-Host 'No new unassign requests.'
         return @{}
+    }
+    if ($todo.Count -gt $MaxPerRun) {
+        Write-Warning "$($todo.Count) unassign requests wait; this run carries out $MaxPerRun (unassign.max_per_run), the rest wait for the next run."
+        $todo = @($todo | Select-Object -First $MaxPerRun)
     }
 
     $download = Join-Path ([IO.Path]::GetTempPath()) "license-requests-$PID"
@@ -56,7 +61,7 @@ function Invoke-LicenseRequests([hashtable]$SkuIds) {
         $request = Get-Content $file -Raw | ConvertFrom-Json
         $outcome = Invoke-Unassign $request $SkuIds
         if ($outcome.Status -eq 'removed') { $removedNow["$($request.userPrincipalName.ToLowerInvariant())|$($request.skuPartNumber)"] = $true }
-        $results[$request.id] = [ordered]@{
+        $results[[IO.Path]::GetFileNameWithoutExtension($entry.name)] = [ordered]@{
             status  = $outcome.Status
             at      = (Get-Date).ToUniversalTime().ToString('o')
             message = $outcome.Message
