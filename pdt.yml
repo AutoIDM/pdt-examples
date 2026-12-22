@@ -4,5 +4,5 @@
 # Defaults for every app. An app's own pdt.yml can override them.
 platform:
   provider: azure
-  subscription: "3f7c321a-ccc7-41b0-9b6b-f5fd14bef70a"
+  subscription: "00000000-0000-0000-0000-000000000000"
   region: eastus2
