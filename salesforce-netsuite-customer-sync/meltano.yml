@@ -58,8 +58,9 @@ plugins:
     - contact.*
   - name: tap-duckdb
     namespace: tap_duckdb
-    # fs requires pkg_resources, which setuptools 81 removed.
-    pip_url: git+https://github.com/MeltanoLabs/tap-duckdb.git@ba2a6cca5a1c5d3961a8a9975056920f2135078e duckdb==1.5.5 setuptools==80.9.0
+    # fs requires pkg_resources, which setuptools 81 removed. With SQLAlchemy
+    # 2.0.55 or newer, tap-duckdb cannot list the tables of a DuckDB file.
+    pip_url: git+https://github.com/MeltanoLabs/tap-duckdb.git@ba2a6cca5a1c5d3961a8a9975056920f2135078e duckdb==1.5.5 setuptools==80.9.0 sqlalchemy==2.0.54
     capabilities:
     - state
     - catalog
