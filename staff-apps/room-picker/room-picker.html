@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room picker</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #f3f5f1; color: #1d2a24; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0; font-size: 28px; }
+  .intro { margin: 4px 0 20px; color: #4a5a52; }
+  form { background: #fff; border: 1px solid #ccd5cf; border-radius: 10px; padding: 16px; }
+  fieldset { border: 0; margin: 16px 0 0; padding: 0; }
+  legend, .label { padding: 0; font-weight: 600; }
+  .fields { display: flex; flex-wrap: wrap; gap: 16px; }
+  .fields label { flex: 1 1 140px; }
+  input[type=number], select { display: block; width: 100%; min-height: 44px; margin-top: 4px;
+    padding: 8px 10px; border: 1px solid #75857c; border-radius: 6px; background: #fff;
+    color: inherit; font: inherit; }
+  .checks { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .checks label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .checks input { width: 20px; height: 20px; accent-color: #1f6b4a; }
+  button { min-height: 44px; margin-top: 12px; padding: 8px 16px; border: 1px solid #1f6b4a;
+    border-radius: 6px; background: #fff; color: #1f6b4a; font: inherit; font-weight: 600; cursor: pointer; }
+  :focus-visible { outline: 3px solid #d98200; outline-offset: 2px; }
+  #count { margin: 24px 0 10px; font-size: 19px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .room { margin-bottom: 10px; padding: 14px 16px; border: 1px solid #ccd5cf; border-radius: 10px;
+    background: #fff; }
+  .room h3 { display: inline; margin: 0 8px 0 0; font-size: 18px; }
+  .room p { margin: 2px 0 0; color: #4a5a52; }
+  .room .best { display: none; padding: 1px 8px; border-radius: 99px; background: #1f6b4a; color: #fff;
+    font-size: 13px; font-weight: 600; }
+  .first { border: 2px solid #1f6b4a; }
+  .first .best { display: inline-block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Room picker</h1>
+  <p class="intro">Say what your meeting needs. The smallest room that fits comes first.
+    This page does not book the room. Do that in your calendar.</p>
+
+  <form id="needs">
+    <div class="fields">
+      <label><span class="label">People</span>
+        <input type="number" id="people" min="1" max="99" value="4" inputmode="numeric"></label>
+      <label><span class="label">Floor</span>
+        <select id="floor">
+          <option value="">Any floor</option>
+          <option value="0">Ground floor</option>
+          <option value="1">First floor</option>
+          <option value="2">Second floor</option>
+        </select></label>
+    </div>
+    <fieldset>
+      <legend>The room must have</legend>
+      <div class="checks">
+        <label><input type="checkbox" name="need" value="screen"> Screen</label>
+        <label><input type="checkbox" name="need" value="video"> Video calls</label>
+        <label><input type="checkbox" name="need" value="board"> Whiteboard</label>
+        <label><input type="checkbox" name="need" value="stepfree"> Step-free access</label>
+      </div>
+    </fieldset>
+    <button type="reset">Start again</button>
+  </form>
+
+  <h2 id="count" role="status">All 8 rooms</h2>
+  <p id="none" hidden>Try fewer people, another floor, or fewer things the room must have.</p>
+
+  <!-- To add or change a room, copy one <li> and edit it. Keep the rooms in order of size.
+       data-has takes: screen, video, board, stepfree. -->
+  <ul id="rooms">
+    <li class="room" data-seats="2" data-floor="1" data-has="video">
+      <h3>Acorn</h3><span class="best">Best fit</span>
+      <p>2 seats, first floor. Video calls. Good for a quick call.</p></li>
+    <li class="room" data-seats="4" data-floor="0" data-has="screen board stepfree">
+      <h3>Birch</h3><span class="best">Best fit</span>
+      <p>4 seats, ground floor. Screen, whiteboard, step-free access.</p></li>
+    <li class="room" data-seats="5" data-floor="2" data-has="board">
+      <h3>Clover</h3><span class="best">Best fit</span>
+      <p>5 seats, second floor. Whiteboard. Stairs only.</p></li>
+    <li class="room" data-seats="6" data-floor="1" data-has="screen video stepfree">
+      <h3>Dune</h3><span class="best">Best fit</span>
+      <p>6 seats, first floor. Screen, video calls, step-free access.</p></li>
+    <li class="room" data-seats="8" data-floor="2" data-has="screen video board">
+      <h3>Elm</h3><span class="best">Best fit</span>
+      <p>8 seats, second floor. Screen, video calls, whiteboard. Stairs only.</p></li>
+    <li class="room" data-seats="10" data-floor="0" data-has="screen video board stepfree">
+      <h3>Fern</h3><span class="best">Best fit</span>
+      <p>10 seats, ground floor. Screen, video calls, whiteboard, step-free access.</p></li>
+    <li class="room" data-seats="14" data-floor="1" data-has="screen video stepfree">
+      <h3>Grove</h3><span class="best">Best fit</span>
+      <p>14 seats, first floor. Screen, video calls, step-free access.</p></li>
+    <li class="room" data-seats="30" data-floor="0" data-has="screen video board stepfree">
+      <h3>Harbour</h3><span class="best">Best fit</span>
+      <p>30 seats, ground floor. Screen, video calls, whiteboard, step-free access.</p></li>
+  </ul>
+</main>
+
+<script>
+  const form = document.getElementById("needs");
+  const people = document.getElementById("people");
+  const floor = document.getElementById("floor");
+  const count = document.getElementById("count");
+  const none = document.getElementById("none");
+  const boxes = Array.from(document.querySelectorAll("input[name=need]"));
+  const rooms = Array.from(document.querySelectorAll("#rooms li"));
+
+  function show() {
+    const needs = boxes.filter((box) => box.checked).map((box) => box.value);
+    const seats = Number(people.value) || 1;
+    let found = 0;
+    rooms.forEach((room) => {
+      const has = room.dataset.has.split(" ");
+      const fits = Number(room.dataset.seats) >= seats
+        && (floor.value === "" || floor.value === room.dataset.floor)
+        && needs.every((need) => has.includes(need));
+      room.hidden = !fits;
+      room.classList.toggle("first", fits && found === 0);
+      if (fits) found += 1;
+    });
+    count.textContent = found === 0 ? "No room fits"
+      : found === 1 ? "1 room fits" : found + " rooms fit";
+    none.hidden = found > 0;
+  }
+
+  form.addEventListener("input", show);
+  form.addEventListener("submit", (event) => event.preventDefault());
+  // The fields go back to their first values just after this event.
+  form.addEventListener("reset", () => setTimeout(show, 0));
+  show();
+</script>
+</body>
+</html>

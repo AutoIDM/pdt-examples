@@ -1,0 +1,26 @@
+# Shows the stock list of Kit Store, a made-up internal system that needs an API key.
+
+app_profile: web
+
+web:
+  # The app listens at this port; run.py reads it from PDT_PORT.
+  port: 8080
+  # `pdt run` and the platform's startup probe ask this path.
+  health_path: /healthz
+  # Who may use the app. Change example.com to your company's domain.
+  auth:
+    provider: microsoft
+    allowed_domains: [example.com]
+
+# The app keeps nothing.
+storage: false
+
+# Their values go in .env (see env.template), and `pdt deploy` uploads them as
+# cloud secrets.
+env:
+  optional:
+    # The app cannot show the stock list without it. It is listed as optional so
+    # that the app still starts and its page says what is missing.
+    - KIT_STORE_API_KEY
+    # Where Kit Store runs. Leave it out to use the address in run.py.
+    - KIT_STORE_URL

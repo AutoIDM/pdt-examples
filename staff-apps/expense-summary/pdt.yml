@@ -1,0 +1,22 @@
+# Adds up a CSV file of expenses. It starts with sample-expenses.csv, whose data is
+# invented, and a visitor can open a file of their own.
+
+app_profile: web
+
+web:
+  # The app listens at this port; run.py reads it from PDT_PORT.
+  port: 8080
+  # `pdt run` and the platform's startup probe ask this path.
+  health_path: /healthz
+  # Who may use the app. Change example.com to your company's domain.
+  auth:
+    provider: microsoft
+    allowed_domains: [example.com]
+
+# The app keeps nothing: a visitor's file is read, added up, and forgotten.
+storage: false
+
+# This app needs no env vars.
+env:
+  required: []
+  optional: []

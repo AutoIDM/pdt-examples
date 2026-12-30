@@ -42,10 +42,13 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Install the pdt version that every app pins
         run: |
-          pins="$(grep -ohE 'pdt-cli(\[apps\])?==[0-9.]+' */run.py | sed 's/.*==//' | sort -u)"
+          pins="$(grep -ohE 'pdt-cli(\[apps\])?==[0-9.]+' */run.py staff-apps/*/run.py | sed 's/.*==//' | sort -u)"
           if [ "$(echo "$pins" | wc -l)" -ne 1 ]; then
-            echo "The apps pin different pdt-cli versions:"; grep -HE 'pdt-cli' */run.py; exit 1
+            echo "The apps pin different pdt-cli versions:"; grep -HE 'pdt-cli' */run.py staff-apps/*/run.py; exit 1
           fi
           uv tool install "pdt-cli==$pins"
       - run: pdt validate
       - run: pdt run hello-world
+      - name: Validate staff-apps, a pdt project of its own
+        run: pdt validate
+        working-directory: staff-apps

@@ -13,6 +13,8 @@ Real example solutions built with [pdt](https://github.com/AutoIDM/pdt).
 | [monday-orphaned-account-report](monday-orphaned-account-report) | Lists active Monday users who have no active Entra ID account. | Job, daily | Monday, Entra ID, email |
 | [salesforce-netsuite-customer-sync](salesforce-netsuite-customer-sync) | Copies Salesforce accounts and contacts into NetSuite, as a full Meltano project. | Job, hourly | Salesforce, NetSuite |
 
+[staff-apps](staff-apps) holds four small apps of the kind an office worker makes with Claude and wants to share: two HTML pages and two Python web apps, all with invented data. It is a pdt project of its own, so run pdt from inside that folder.
+
 ## Try one
 
 [Install pdt](https://github.com/AutoIDM/pdt#quick-start), clone this repository, and run hello world:

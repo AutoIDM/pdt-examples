@@ -1,0 +1,21 @@
+date,person,team,category,amount
+2027-01-04,Ada R.,Sales,Travel,128.40
+2027-01-04,Ada R.,Sales,Meals,23.15
+2027-01-05,Bram T.,Support,Software,49.00
+2027-01-06,Chidi O.,Operations,Office supplies,86.72
+2027-01-07,Dana L.,Sales,Travel,312.00
+2027-01-07,Dana L.,Sales,Hotel,189.50
+2027-01-08,Dana L.,Sales,Meals,41.80
+2027-01-11,Emil V.,Finance,Training,240.00
+2027-01-12,Bram T.,Support,Office supplies,17.95
+2027-01-13,Farah N.,Operations,Travel,64.30
+2027-01-14,Farah N.,Operations,Meals,18.60
+2027-01-15,Chidi O.,Operations,Software,"1,150.00"
+2027-01-18,Ada R.,Sales,Hotel,142.00
+2027-01-19,Ada R.,Sales,Travel,76.25
+2027-01-20,Emil V.,Finance,Software,99.00
+2027-01-21,Gita S.,Support,Training,180.00
+2027-01-22,Gita S.,Support,Meals,15.40
+2027-01-25,Bram T.,Support,Travel,38.90
+2027-01-26,Dana L.,Sales,Travel,-54.00
+2027-01-28,Farah N.,Operations,Office supplies,132.10

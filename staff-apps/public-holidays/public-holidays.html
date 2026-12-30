@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public holidays</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #fff; color: #1c2333; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0; font-size: 28px; }
+  .intro { margin: 4px 0 20px; color: #515b70; }
+  form { display: flex; flex-wrap: wrap; gap: 12px; }
+  label { flex: 1 1 140px; font-weight: 600; }
+  select, button { min-height: 44px; border-radius: 6px; font: inherit; }
+  select { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid #788298;
+    background: #fff; color: inherit; }
+  button { padding: 8px 16px; border: 0; background: #274690; color: #fff; font-weight: 600; cursor: pointer; }
+  :focus-visible { outline: 3px solid #d98200; outline-offset: 2px; }
+  #status { margin: 20px 0 8px; font-weight: 600; }
+  #status.problem { color: #a3231b; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; gap: 16px; padding: 12px; border-bottom: 1px solid #d5dae5; }
+  li.next { border-radius: 8px; background: #e9eefb; }
+  time { flex: 0 0 92px; font-weight: 600; }
+  .day { display: block; color: #515b70; font-size: 14px; font-weight: 400; }
+  .what { min-width: 0; overflow-wrap: anywhere; }
+  .note { display: block; color: #515b70; font-size: 14px; }
+  footer { margin-top: 24px; color: #515b70; font-size: 14px; }
+  a { color: #274690; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Public holidays</h1>
+  <p class="intro">Check when an office in another country is closed before you plan a call.</p>
+
+  <form id="pick">
+    <label>Country
+      <select id="country">
+        <option value="AU">Australia</option>
+        <option value="BR">Brazil</option>
+        <option value="CA">Canada</option>
+        <option value="FR">France</option>
+        <option value="DE">Germany</option>
+        <option value="IE">Ireland</option>
+        <option value="IT">Italy</option>
+        <option value="JP">Japan</option>
+        <option value="MX">Mexico</option>
+        <option value="NL">Netherlands</option>
+        <option value="PL">Poland</option>
+        <option value="ZA">South Africa</option>
+        <option value="ES">Spain</option>
+        <option value="SE">Sweden</option>
+        <option value="GB" selected>United Kingdom</option>
+        <option value="US">United States</option>
+      </select></label>
+    <label>Year
+      <select id="year"></select></label>
+  </form>
+
+  <p id="status" role="status"></p>
+  <button type="button" id="again" hidden>Try again</button>
+  <ol id="list"></ol>
+
+  <footer>The dates come from <a href="https://date.nager.at">Nager.Date</a>. This page sends it only
+    the country and the year. Check with the office itself for days that matter.</footer>
+</main>
+
+<script>
+  const country = document.getElementById("country");
+  const year = document.getElementById("year");
+  const message = document.getElementById("status");
+  const again = document.getElementById("again");
+  const list = document.getElementById("list");
+
+  // Each date is a plain day such as 2027-01-01. Reading and writing it in UTC keeps it on
+  // that day in every time zone.
+  const dayAndMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+
+  function today() {
+    const now = new Date();
+    return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0")
+      + "-" + String(now.getDate()).padStart(2, "0");
+  }
+
+  function add(parent, tag, text, className) {
+    const part = document.createElement(tag);
+    part.textContent = text;
+    if (className) part.className = className;
+    parent.append(part);
+    return part;
+  }
+
+  function say(text, isProblem) {
+    message.textContent = text;
+    message.classList.toggle("problem", isProblem);
+    again.hidden = !isProblem;
+  }
+
+  function draw(days) {
+    const next = days.find((day) => day.date >= today());
+    days.forEach((day) => {
+      const row = add(list, "li", "");
+      const date = new Date(day.date + "T00:00:00Z");
+      const when = add(row, "time", dayAndMonth.format(date));
+      when.dateTime = day.date;
+      add(when, "span", weekday.format(date), "day");
+      const what = add(row, "div", day.name, "what");
+      if (day.localName && day.localName !== day.name) add(what, "span", day.localName, "note");
+      if (!day.global) add(what, "span", "Only in some regions", "note");
+      if (day === next && year.value === today().slice(0, 4)) {
+        row.className = "next";
+        add(what, "span", "Next one", "note");
+      }
+    });
+  }
+
+  let latest = 0;
+
+  async function load() {
+    const mine = latest += 1;
+    const place = country.options[country.selectedIndex].text;
+    const wanted = year.value;
+    list.textContent = "";
+    say("Loading...", false);
+    try {
+      const answer = await fetch("https://date.nager.at/api/v3/PublicHolidays/"
+        + encodeURIComponent(wanted) + "/" + encodeURIComponent(country.value));
+      if (!answer.ok) throw new Error("HTTP " + answer.status);
+      const days = (await answer.json()).filter((day) => day.types.includes("Public"));
+      // The person may have picked something else while this was loading.
+      if (mine !== latest) return;
+      say(days.length === 0 ? "No public holidays are listed for " + place + " in " + wanted + "."
+        : days.length + " public holidays in " + place + " in " + wanted, false);
+      draw(days);
+    } catch (problem) {
+      if (mine !== latest) return;
+      console.warn(problem);
+      list.textContent = "";
+      say("The list of holidays did not load. Check your internet connection, then try again.", true);
+    }
+  }
+
+  const thisYear = new Date().getFullYear();
+  [thisYear, thisYear + 1, thisYear + 2].forEach((value) => {
+    add(year, "option", String(value)).value = String(value);
+  });
+  country.addEventListener("change", load);
+  year.addEventListener("change", load);
+  again.addEventListener("click", load);
+  load();
+</script>
+</body>
+</html>

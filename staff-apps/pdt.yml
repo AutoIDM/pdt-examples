@@ -1,0 +1,12 @@
+# This file makes staff-apps a pdt project of its own. Run pdt from inside this folder.
+# pdt sees expense-summary and kit-store. The two folders with one HTML page are not
+# pdt apps, so pdt skips them.
+
+# The newest pdt migration this project went through. pdt moves it forward.
+pdt_migration: 1797609708
+
+# Defaults for every app. An app's own pdt.yml can override them.
+platform:
+  provider: azure
+  subscription: "00000000-0000-0000-0000-000000000000"
+  region: eastus2
